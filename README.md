@@ -1,4 +1,4 @@
-X99 FPS OPT (Versão A2.1-HF2-TF1) — Otimização Experimental de Topologia, Posicionamento de Threads e Memória em Segundo Plano para Processadores X99 V4
+X99 FPS OPT — Otimização Experimental de Topologia, Posicionamento de Threads e Memória em Segundo Plano para Processadores X99 V4
 > ⚠️ AVISO IMPORTANTE E ISENÇÃO DE RESPONSABILIDADE — LEIA ANTES DE USAR
 >  * Projeto experimental feito com IA: este mod foi projetado e desenvolvido com auxílio de inteligência artificial e encontra-se em estágio experimental.
 >  * Não testado em hardware real: até o momento, apenas testes portáveis em C/C++ e contratos estáticos em Python foram executados em ambiente Linux de desenvolvimento. Não houve compilação nativa no Windows, execução em jogos reais nem validação em processador X99 V4 físico. Não existe nenhuma medição, comprovação ou garantia de ganho de FPS, frametime ou redução de latência real.
