@@ -1,80 +1,63 @@
-X99 FPS OPT — Otimização Experimental de Topologia, Posicionamento de Threads e Memória em Segundo Plano para Processadores X99 V4
-> ⚠️ AVISO IMPORTANTE E ISENÇÃO DE RESPONSABILIDADE — LEIA ANTES DE USAR
->  * Projeto experimental feito com IA: este mod foi projetado e desenvolvido com auxílio de inteligência artificial e encontra-se em estágio experimental.
->  * Sem responsabilidade por problemas: o autor e quaisquer colaboradores não se responsabilizam por nenhum tipo de problema decorrente do uso deste código-fonte ou dos executáveis gerados, incluindo instabilidades, quedas de desempenho, stuttering, telas azuis (BSOD), falhas em jogos, bloqueios por sistemas anti-cheat, perda de dados ou danos ao sistema.
->  * Faça totalmente por sua conta e risco.
+X99 FPS OPT — Experimental Topology, Thread Placement, and Background Memory Optimization for X99 V4 Processors
+> ⚠️ IMPORTANT NOTICE AND DISCLAIMER — READ BEFORE USING
+>  * Experimental AI-assisted project: this mod was designed and developed with the help of artificial intelligence and is in an experimental stage.
+>  * No liability for issues: the author and any contributors are not responsible for any kind of issue resulting from the use of this source code or the generated executables, including instability, performance drops, stuttering, Blue Screens of Death (BSODs), game crashes, anti-cheat bans/blocks, data loss, or system damage.
+>  * Use entirely at your own risk.
 > 
-Visão Geral do Projeto
-O > 
-Cuidados e Limitações Importantes
- * Nunca libere processos críticos no --allow: jamais inclua o executável do jogo, sistemas anti-cheat, softwares/drivers de áudio, captura/streaming, launchers em uso ou processos essenciais do Windows no A2_1_BackgroundMemoryLease.exe.
- * Use caminho completo no --allow: prefira "C:\Caminho\Exato\programa.exe" em vez de apenas programa.exe para evitar atingir outro executável com o mesmo nome.
- * Não misture políticas de segundo plano com o jogo: EcoQoS e MEMORY_PRIORITY_LOW foram feitos exclusivamente para processos de fundo, nunca para o jogo em primeiro plano.
- * Exigência estrita de topologia (16C/32T): o projeto foi desenhado especificamente para 16 núcleos / 32 threads (1 nó ou 2 nós 8+8). Em outras topologias, o gate de segurança bloqueia a aplicação.
- * Dicas não são garantia de execução: SetThreadIdealProcessorEx é apenas uma sugestão ao agendador do Windows, não força afinidade rígida e pode não gerar impacto perceptível dependendo da engine do jogo.
- * Detecção heurística de janela: a identificação do jogo em primeiro plano usa heurística de janela fullscreen/borderless (≥ 65% do monitor); outros aplicativos em tela cheia podem ser detectados se ocuparem essa área.
- * Não compile next/lab/ no driver ou em uso real: os códigos da pasta lab/ são experimentos isolados e não devem ser usados em produção.
- * Driver KMDF apenas para ambiente de teste isolado: caso compile o driver somente leitura ringbus_a1.c, não o instale na máquina principal sem antes rodar Code Analysis, Static Driver Verifier e testes em máquina virtual com Driver Verifier.
- * Faça backup antes de testar: crie um ponto de restauração no Windows antes de executar qualquer ferramenta experimental.
-Resumo Legal / Isenção Final
-Este projeto é experimental, foi criado com inteligência artificial, não foi testado em hardware físico e é distribuído sem garantias de qualquer tipo. O autor não se responsabiliza por quaisquer falhas, danos ou problemas causados pelo seu uso. Utilize por sua inteira conta e risco. # ShaderCPU — X99 FPS OPT (Oficial R3)
-
-> **Guia completo para quem chegou agora:** escrito em português simples para quem só quer melhorar a fluidez e o FPS nos jogos, **mas explicando 100% do que acontece por dentro do programa**, desde o código-fonte até o momento em que você aperta `F1` dentro da partida.
-
----
-
-## 1. O que é este programa (em palavras simples)
-
-Pense no seu processador de **10 a 22 núcleos** como uma cozinha grande cheia de cozinheiros. Quando um jogo abre, o Windows decide sozinho onde colocar cada tarefa do jogo. Às vezes ele coloca duas tarefas pesadas dividindo o mesmo fogão (dois *threads* no mesmo núcleo físico com SMT) ou fica mandando uma tarefa importante mudar de lugar o tempo todo — isso gera pequenos engasgos (*stutter*), piora o **1% low** e pode segurar o FPS.
-
-O **ShaderCPU — X99 FPS OPT** é um aplicativo único para Windows 64 bits (`X99FPSOPT.exe`) que:
-
-1. **Conhece o seu processador por dentro** (lê quantos núcleos, threads, SMT e cache L3 estão ativos agora).
-2. **Testa a sua máquina de verdade** por 10, 15 ou 30 minutos e salva um mapa feito sob medida para o seu PC.
-3. **Sugere ao Windows onde colocar as tarefas mais pesadas do jogo** quando você aperta **`F1`**, **sem prender nenhum núcleo** e **sem mexer nos arquivos do jogo**.
-4. **Desfaz tudo sozinho** no instante em que você aperta **`F2`**, dá **Alt+Tab** (sai da tela do jogo) ou fecha o programa.
-
-### O que ele **NÃO** faz (segurança acima de tudo)
-- Não promete "ganhar +50 FPS" — o resultado real depende do jogo, da placa de vídeo e da memória do seu PC.
-- Não faz *overclock*, não muda tensão (voltagem), não mexe na BIOS e não escreve em registradores internos do processador (MSR).
-- Não desliga núcleos físicos nem desativa o SMT (*Hyper-Threading*).
-- Não trava a afinidade global do jogo (todos os núcleos e threads continuam **livres**).
-- Não modifica arquivos `.exe` do jogo, não injeta DLLs e não instala nenhum driver escondido no Windows.
-- Não usa prioridade perigosa `REALTIME_PRIORITY_CLASS` (que pode travar o mouse/teclado).
-- Não usa internet e **não envia nenhum dado** (100% offline, zero telemetria).
-- **Sem Pairlat:** esta versão oficial não depende da antiga calibração Pairlat; usa o novo sistema unificado de perfil binário (`SHCP v4` + `SHCP v5`).
-
----
-
-## 2. Requisitos e compatibilidade
-
-- **Sistema operacional:** Windows 10 ou Windows 11 (64 bits).
-- **Processador:** família **E5-26xx v4 / E5-46xx v4** (classe **Broadwell-EP**) com **10 a 22 núcleos físicos ativos**.
-  - O programa **recusa** processadores fora dessa faixa para não aplicar nada inadequado.
-  - Ele lê a configuração **real** ativa no Windows (não presume que o número de threads seja sempre exatamente `2 × núcleos`).
-- **Idiomas automáticos:** assim que abre, o programa pergunta ao Windows qual é o idioma da sua tela e traduz tudo sozinho para:
-  - **Português do Brasil (`PT-BR`)**
-  - **Inglês (`EN-US`)** — usado automaticamente se o Windows estiver em outro idioma não listado
-  - **Espanhol (`ES-ES`)**
-  - **Chinês simplificado (`ZH-CN`)**
-
----
-
-## 3. Como transformar o código em `X99FPSOPT.exe` (Compilação passo a passo)
-
-Como você baixou o código-fonte em `.zip`, precisa compilar o programa **uma única vez** no seu computador. É gratuito e leva poucos minutos.
-
-### Parte A — Instalar o Visual Studio 2022 Community (só na primeira vez)
-1. Acesse o site oficial da Microsoft e baixe o **Visual Studio 2022 Community** (gratuito).
-2. Abra o instalador. Quando aparecer a tela de módulos, marque a caixa:
-   - **Desenvolvimento para desktop com C++** (*Desktop development with C++*).
-3. No painel da direita, confirme que estão marcados:
-   - **MSVC v143 - Ferramentas de build C++ x64/x86**
-   - **Windows 10 SDK** ou **Windows 11 SDK**
-4. Clique em **Instalar** e espere finalizar.
-
-### Parte B — Abrir e compilar o projeto
-1. Clique com o botão direito no `.zip` do projeto e escolha **Extrair tudo...** para uma pasta curta e sem acentos, por exemplo:
-   ```text
+Project Overview
+The >
+Important Cautions and Limitations
+ * Never allow-list critical processes with --allow: never include the game executable, anti-cheat systems, audio software/drivers, capture/streaming tools, active launchers, or essential Windows processes in A2_1_BackgroundMemoryLease.exe.
+ * Use full paths with --allow: prefer "C:\Exact\Path\program.exe" instead of just program.exe to avoid hitting another executable with the same name.
+ * Do not mix background policies with the game: EcoQoS and MEMORY_PRIORITY_LOW were designed exclusively for background processes, never for the foreground game.
+ * Strict topology requirement (16C/32T): the project was designed specifically for 16 cores / 32 threads (1 node or 2 8+8 nodes). On other topologies, the safety gate blocks execution.
+ * Hints are not execution guarantees: SetThreadIdealProcessorEx is only a suggestion to the Windows scheduler, does not enforce hard affinity, and may have no noticeable impact depending on the game engine.
+ * Heuristic window detection: foreground game identification uses a fullscreen/borderless window heuristic (greater than or equal to 65% of the monitor); other fullscreen applications may be detected if they occupy that area.
+ * Do not compile next/lab/ into the driver or for real-world use: code in the lab/ folder consists of isolated experiments and must not be used in production.
+ * KMDF driver for isolated test environments only: if you compile the read-only driver ringbus_a1.c, do not install it on your main machine without first running Code Analysis, Static Driver Verifier, and testing in a virtual machine with Driver Verifier.
+ * Back up before testing: create a Windows System Restore point before running any experimental tool.
+   Legal Summary / Final Disclaimer
+   This project is experimental, was created with artificial intelligence, has not been tested on physical hardware, and is distributed without warranties of any kind. The author is not responsible for any failures, damages, or issues caused by its use. Use entirely at your own risk. # ShaderCPU — X99 FPS OPT (Official R3)
+> Complete guide for newcomers: written in plain English for anyone who just wants better smoothness and FPS in games, while explaining 100% of what happens under the hood, from the source code to the moment you press F1 in a match.
+> 
+1. What this program is (in plain words)
+Think of your 10- to 22-core processor as a large kitchen full of cooks. When a game opens, Windows decides on its own where to place each game task. Sometimes it puts two heavy tasks sharing the same stove (two threads on the same physical core with SMT) or keeps moving an important task around — that causes micro-stuttering, worsens 1% lows, and can hold back FPS.
+ShaderCPU — X99 FPS OPT is a standalone 64-bit Windows application (X99FPSOPT.exe) that:
+ * Knows your processor inside out (reads how many cores, threads, SMT, and L3 cache are currently active).
+ * Benchmarks your machine for real for 10, 15, or 30 minutes and saves a map tailored to your PC.
+ * Suggests to Windows where to place the game's heaviest tasks when you press F1, without locking any core and without modifying game files.
+ * Undoes everything automatically the instant you press F2, Alt+Tab (leave the game screen), or close the program.
+What it DOES NOT do (safety first)
+ * Does not promise "gaining +50 FPS" — real results depend on the game, GPU, and your PC's memory.
+ * Does not overclock, change voltages, touch the BIOS, or write to internal processor registers (MSR).
+ * Does not disable physical cores or turn off SMT (Hyper-Threading).
+ * Does not lock the game's global affinity (all cores and threads remain free).
+ * Does not modify .exe game files, inject DLLs, or install any hidden driver in Windows.
+ * Does not use the dangerous REALTIME_PRIORITY_CLASS priority (which can freeze mouse/keyboard input).
+ * Does not use the internet and does not send any data (100% offline, zero telemetry).
+ * No Pairlat: this official release does not depend on legacy Pairlat calibration; it uses the new unified binary profile system (SHCP v4 + SHCP v5).
+2. Requirements and compatibility
+ * Operating system: Windows 10 or Windows 11 (64-bit).
+ * Processor: E5-26xx v4 / E5-46xx v4 family (Broadwell-EP class) with 10 to 22 active physical cores.
+   * The program rejects processors outside that range so it does not apply anything inappropriate.
+   * It reads the actual active configuration in Windows (it does not assume thread count is always 2 × cores).
+ * Automatic languages: as soon as it opens, the program asks Windows for your display language and translates everything automatically to:
+   * Brazilian Portuguese (PT-BR)
+   * English (EN-US) — used automatically if Windows is set to another unlisted language
+   * Spanish (ES-ES)
+   * Simplified Chinese (ZH-CN)
+3. How to build the code into X99FPSOPT.exe (Step-by-step compilation)
+Since you downloaded the source code as a .zip, you need to compile the program only once on your computer. It is free and takes a few minutes.
+Part A — Install Visual Studio 2022 Community (first time only)
+ * Go to Microsoft's official website and download Visual Studio 2022 Community (free).
+ * Open the installer. When the workloads screen appears, check:
+   * Desktop development with C++.
+ * In the right panel, confirm that these are checked:
+   * MSVC v143 - VS 2022 C++ x64/x86 build tools
+   * Windows 10 SDK or Windows 11 SDK
+ * Click Install and wait for it to finish.
+Part B — Open and compile the project
+ * Right-click the project .zip and select Extract All... to a short path without accents, for example:
    C:\ShaderCPU\
+
 
