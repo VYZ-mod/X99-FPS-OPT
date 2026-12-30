@@ -1,0 +1,41 @@
+X99 FPS OPT — UNIFIED GUI / COMPILAÇÃO
+
+Saída: X99FPSOPT.exe (um único executável x64; aplicação Win32 GUI)
+
+Requisitos:
+- Windows 10/11 x64
+- Visual Studio 2022
+- Carga de trabalho "Desenvolvimento para desktop com C++"
+- MSVC v143 e Windows SDK
+
+Compilação:
+1. Extraia o ZIP mantendo a estrutura de pastas.
+2. Abra next/project/X99FPSOPT.sln no Visual Studio 2022.
+3. Selecione Release | x64.
+4. Use Compilar > Compilar Solução.
+
+Ou, no Developer Command Prompt do Visual Studio:
+  cd next\project
+  msbuild X99FPSOPT.sln /m /p:Configuration=Release /p:Platform=x64
+
+O executável será criado em:
+  next\artifacts\Release\x64\X99FPSOPT.exe
+
+Uso:
+1. Abra X99FPSOPT.exe.
+2. Confira se a CPU foi identificada como um E5 v4 class com 10–22 núcleos físicos ativos.
+3. Clique em CALIBRAR PAIRLAT e aguarde a matriz ser medida.
+4. Deixe o jogo em primeiro plano e pressione F1.
+5. Pressione F2 para restaurar. A troca de foco e o fechamento também restauram.
+
+A calibração grava X99FPSOPT_Pairlat.csv ao lado do executável. O CSV v4 é específico da topologia ativa atual; se trocar de CPU, habilitar/desabilitar núcleos, mudar SMT ou alterar a BIOS, calibre novamente. O identificador lê o nome/modelo via CPUID, núcleos e threads ativos via Windows, estado SMT, cache L3 e frequências reportadas. Aceita LCC, MCC e HCC; não há lista fixa de SKUs nem matriz de 16/32 threads. A contagem ativa não precisa coincidir com a configuração original do SKU.
+
+Limites importantes:
+- Pairlat é um proxy empírico de custo de comunicação entre núcleos, não um leitor físico de Ring ID.
+- F1 aplica somente sugestões reversíveis de processador do Windows aos threads quentes selecionados. Não altera o hardware do Ring Bus, frequência, tensão, afinidade global, SMT ou núcleos habilitados.
+- A aplicação é bloqueada se o mapeamento medido não superar o gate conservador.
+- Nenhum ganho de FPS é garantido; valide em jogo com frametimes, 1% lows e 0.1% lows.
+- Não há driver de kernel, serviço, MSR write, rede ou telemetria.
+
+Validação:
+Os testes portáveis de lógica e os contratos de integração passaram no ambiente de desenvolvimento. Este ambiente não possui MSVC/Windows SDK; portanto, o EXE ainda precisa ser compilado e testado em Windows 10/11 x64 antes de uso real.
