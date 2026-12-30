@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals"><ProjectGuid>{B99F5010-4C91-4A40-9C21-99F500000001}</ProjectGuid><Keyword>Win32Proj</Keyword><RootNamespace>X99FPSOPT</RootNamespace><WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration"><ConfigurationType>Application</ConfigurationType><UseDebugLibraries>true</UseDebugLibraries><PlatformToolset>v143</PlatformToolset><CharacterSet>Unicode</CharacterSet></PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration"><ConfigurationType>Application</ConfigurationType><UseDebugLibraries>false</UseDebugLibraries><PlatformToolset>v143</PlatformToolset><WholeProgramOptimization>true</WholeProgramOptimization><CharacterSet>Unicode</CharacterSet></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup><OutDir>$(SolutionDir)..\artifacts\$(Configuration)\$(Platform)\</OutDir><IntDir>$(SolutionDir)..\artifacts\obj\$(ProjectName)\$(Configuration)\</IntDir><TargetName>X99FPSOPT</TargetName></PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile><WarningLevel>Level4</WarningLevel><SDLCheck>true</SDLCheck><ConformanceMode>true</ConformanceMode><LanguageStandard>stdcpp17</LanguageStandard><PreprocessorDefinitions>_WIN32_WINNT=0x0A00;WINVER=0x0A00;%(PreprocessorDefinitions)</PreprocessorDefinitions><AdditionalIncludeDirectories>..\core;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <Link><SubSystem>Windows</SubSystem><AdditionalDependencies>user32.lib;gdi32.lib;advapi32.lib;winmm.lib;powrprof.lib;psapi.lib;ole32.lib;uuid.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <StringPooling>true</StringPooling>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\tools\X99FPSOPT.cpp" />
+    <ClCompile Include="..\tools\A1_9_LargePagesCheck.cpp"><PreprocessorDefinitions>wmain=LargePagesEntry;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <ClCompile Include="..\tools\A2_0_ForegroundAutoLease.cpp"><PreprocessorDefinitions>wmain=ForegroundEntry;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <ClCompile Include="..\tools\A2_1_BackgroundMemoryLease.cpp"><PreprocessorDefinitions>wmain=BackgroundEntry;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <ClCompile Include="..\tools\ShaderCPU.cpp"><PreprocessorDefinitions>main=ShaderCpuEntry;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\core\shadercpu_arch_style.hpp"/>
+    <ClInclude Include="..\core\shadercpu_i18n.hpp"/>
+    <ClInclude Include="..\core\rb_cluster_plan.hpp"/>
+    <ClInclude Include="..\core\rb_placement_gate.hpp"/>
+    <ClInclude Include="..\core\rb_hot_thread_select.hpp"/>
+    <ClInclude Include="..\core\rb_x99_v4.hpp"/>
+    <ClInclude Include="..\core\shadercpu_profile.hpp"/>
+    <ClInclude Include="..\core\shadercpu_engine.hpp"/>
+    <ClInclude Include="..\core\shadercpu_microarch.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v7_profiles.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v7_lab.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v7_game_kernels.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v7_f1_policy.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v7_win_runtime.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v7_engine.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v75_isa.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v75_pool.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v75_stats.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v75_kernels.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v75_profiles.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v75_observer.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v75_engine.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v76_dispatch.hpp"/>
+    <ClInclude Include="..\core\shadercpu_v77_adaptive.hpp"/>
+    <ClInclude Include="..\core\shadercpu_arch_backend.hpp"/>
+    <ClInclude Include="..\core\shadercpu_workload_compiler.hpp"/>
+    <ClInclude Include="..\core\shadercpu_optimization_cache.hpp"/>
+    <ClInclude Include="..\core\shadercpu_execution_pipeline.hpp"/>
+    <ClInclude Include="..\core\shadercpu_gaming_integration.hpp"/>
+    <ClInclude Include="..\core\shadercpu_r8_native.hpp"/>
+    <ClInclude Include="..\core\shadercpu_r9_runtime.hpp"/>
+    <ClInclude Include="..\core\shadercpu_r11_hook.hpp"/>
+    <ClInclude Include="..\core\shadercpu_r12_broadwell.hpp"/>
+    <ClInclude Include="..\tools\X99FPSOPT_GpuMsiAffinity.hpp"/>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
