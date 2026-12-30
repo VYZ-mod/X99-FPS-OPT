@@ -1,44 +1,44 @@
-# ShaderCPU R7 — Arquitetura "Mod Terno Sob Medida X99 V4"
+# ShaderCPU R7 — “Custom-Tailored Mod for X99 V4” Architecture
 
-## Definição
-**ShaderCPU** é um sistema de compilação, especialização e cache persistente de workloads para processadores Broadwell-EP (`6/0x4F`), inspirado diretamente no GPU Shader Cache dos drivers gráficos (PTX → cubin/SASS, PSO cache, *coalescing*, redução de divergência e pré-computação), sem remover nenhum componente existente da R6.
+## Definition
+**ShaderCPU** is a system for compiling, specializing, and persistently caching workloads for Broadwell-EP processors (`6/0x4F`), directly inspired by the GPU Shader Cache in graphics drivers (PTX → cubin/SASS, PSO cache, *coalescing*, divergence reduction, and precomputation), without removing any existing R6 component.
 
-## Os 5 Módulos Implementados (`next/core/`)
+## The 5 Implemented Modules (`next/core/`)
 
 1. **`shadercpu_arch_backend.hpp` — CPU Architecture Backend**
-   - Perfil estático e dinâmico para Broadwell-EP (`L1D 32 KB / 8-way / 4 ciclos`, `L2 256 KB / 11 ciclos`, `L3 35 MB`, linha de cache `64 B`, `2` pipelines FMA de 256-bit, `3` portas de endereço de store, DSB/LSD).
-   - Nunca limita núcleos físicos, nunca desativa SMT, nunca impõe afinidade restritiva.
-   - Calcula tamanhos de *tiling* L1D/L2/L3 e recomenda flags de compilação (`-march=broadwell -mavx2 -mfma -mbmi2 -flto` / `/arch:AVX2 /GL /LTCG /MT`).
-   - Gera `backend_key_hash` determinístico para invalidação automática do cache.
+   - Static and dynamic profile for Broadwell-EP (`L1D 32 KB / 8-way / 4 cycles`, `L2 256 KB / 11 cycles`, `L3 35 MB`, `64 B` cache line, `2` 256-bit FMA pipelines, `3` store-address ports, DSB/LSD).
+   - Never limits physical cores, disables SMT, or imposes restrictive affinity.
+   - Calculates L1D/L2/L3 *tiling* sizes and recommends compilation flags (`-march=broadwell -mavx2 -mfma -mbmi2 -flto` / `/arch:AVX2 /GL /LTCG /MT`).
+   - Generates a deterministic `backend_key_hash` for automatic cache invalidation.
 
 2. **`shadercpu_workload_compiler.hpp` — Workload Optimization Compiler**
-   - IR declarativa (`WorkloadIR`) com 6 classes reais: `FmaAffine`, `BranchlessClampSelect`, `TiledReduceSum`, `PrefixScanInclusive`, `ConstantFoldedLutMap`, `SoaTransformVec4`.
-   - Compilação antecipada (AOT) gerando `CompiledVariant` com fallback seguro (`AVX2+FMA → SSE2 → ReferenceScalar`).
-   - Passes aplicados: *constant folding*, predicação *branchless* (análogo a eliminar *warp divergence* na GPU), *tiling* L1/L2, alinhamento a `64 B`, desenrolamento para DSB/LSD e pré-computação de LUT alinhada a `64 B`.
+   - Declarative IR (`WorkloadIR`) with 6 actual classes: `FmaAffine`, `BranchlessClampSelect`, `TiledReduceSum`, `PrefixScanInclusive`, `ConstantFoldedLutMap`, `SoaTransformVec4`.
+   - Ahead-of-time (AOT) compilation generating `CompiledVariant` with safe fallback (`AVX2+FMA → SSE2 → ReferenceScalar`).
+   - Applied passes: *constant folding*, *branchless* predication (analogous to eliminating *warp divergence* on a GPU), L1/L2 *tiling*, `64 B` alignment, unrolling for DSB/LSD, and precomputation of a `64 B`-aligned LUT.
 
 3. **`shadercpu_optimization_cache.hpp` — Optimization Cache (`SHCC v1`)**
-   - Cache binário persistente chaveado por `canonical_ir_hash + backend_key_hash + compiler_version + code_version`.
-   - Deduplicação automática de variantes idênticas (`dedup_hits`).
-   - Verificação de integridade via IEEE 802.3 `crc32()`.
-   - Invalidação automática se mudar CPU, ISA, hierarquia de cache, compilador ou versão do código.
-   - Fallback seguro quando a ISA em cache não é suportada pela CPU atual.
-   - Memoização opcional de resultados repetidos (`ResultMemoKey`).
+   - Persistent binary cache keyed by `canonical_ir_hash + backend_key_hash + compiler_version + code_version`.
+   - Automatic deduplication of identical variants (`dedup_hits`).
+   - Integrity checking through IEEE 802.3 `crc32()`.
+   - Automatic invalidation if the CPU, ISA, cache hierarchy, compiler, or code version changes.
+   - Safe fallback when the cached ISA is not supported by the current CPU.
+   - Optional memoization of repeated results (`ResultMemoKey`).
 
 4. **`shadercpu_execution_pipeline.hpp` — Execution Pipeline**
-   - Reutiliza `PersistentWorkerPool` alinhado a `64 B` (zero criação/destruição de threads por frame).
-   - Grão de trabalho alinhado a 16 `float` (`64 B`) para evitar *false sharing*.
-   - Fallback automático para execução serial em arrays pequenos.
-   - Zero limitação de núcleos, zero desativação de SMT, zero afinidade restritiva.
+   - Reuses a `64 B`-aligned `PersistentWorkerPool` (no thread creation/destruction per frame).
+   - Work granularity aligned to 16 `float` (`64 B`) to avoid *false sharing*.
+   - Automatic fallback to serial execution for small arrays.
+   - No core limiting, no SMT disabling, and no restrictive affinity.
 
 5. **`shadercpu_gaming_integration.hpp` — Gaming Integration**
-   - Separação clara e honesta:
-     - **Executável fechado:** apenas políticas externas leves e 100% reversíveis (zero telemetria, zero limitação de núcleos, zero `mass_ideal_processor_hints` por padrão para não regredir `1% low`).
-     - **Integração nativa / SDK:** `precompileStandardSuite()` para compilação antecipada no estilo shader cache antes da execução.
+   - Clear and honest separation:
+     - **Closed-source executable:** only lightweight, fully reversible external policies (no telemetry, no core limiting, and no `mass_ideal_processor_hints` by default, to avoid degrading `1% low`).
+     - **Native integration / SDK:** `precompileStandardSuite()` for shader-cache-style precompilation before execution.
 
-## Princípio Fundamental (Sem Ilusão)
-O cache **não** acelera automaticamente um executável fechado de jogo só por existir. Ele economiza recompilação e permite reutilizar código especializado em Broadwell-EP; para gerar FPS adicional real dentro de um jogo, os kernels compilados precisam substituir operações reais desse jogo, emulador ou de suas bibliotecas.
+## Fundamental Principle (No Illusions)
+The cache does **not** automatically speed up a closed-source game executable just by existing. It saves recompilation and enables reuse of code specialized for Broadwell-EP; to produce actual additional FPS inside a game, the compiled kernels must replace real operations in that game, emulator, or its libraries.
 
-## Fontes Estudadas
+## Sources Studied
 - NVIDIA: `CUDA_C_Programming_Guide.pdf`, `EG_04_ProgrammingLanguages.pdf`, `gpugems.pdf`, `gpugems2.pdf`, `gpugems3.pdf`.
 - Arquitetura 2011-3: `Best-Practice-Guide_Haswell.pdf`, `356477-Software-Optimization-Manual_V2.pdf`, `E5_2680V4.pdf.pdf`, `X99 2011-3 E5-2600 v4 SU 333811-008.pdf`, `334165-022US_2011-3 E7-8800 4800v4.pdf`, `737973_best_practices_for_real-time_optimizations_rev1.1.pdf`, `cpumemory.pdf`, `vtune-profiler_cookbook_2023.0-766316-766317.pdf`, `SCP-KNL.pdf`, `e5-2016-brief.pdf`.
-- Sistema Operacional: `Windows System Internals 7e Part 1`, `windows-11-security-ebook.pdf2.pdf`.
+- Operating system: `Windows System Internals 7e Part 1`, `windows-11-security-ebook.pdf2.pdf`.

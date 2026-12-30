@@ -1,31 +1,31 @@
-# Relatório de Estudo — Microarquitetura Broadwell-EP
+# Study Report — Broadwell-EP Microarchitecture
 
-Este estudo foi extraído diretamente da documentação técnica incluída em `BROADWELLEP.zip` — principalmente *Best Practice Guide: Haswell/Broadwell* (95 pp., 31/01/2017), *E5 v4 Product Family Technical Datasheet* (58 pp.) e *E5-2600 v4 Specification Update* (36 pp.).
+This study was extracted directly from the technical documentation included in `BROADWELLEP.zip`—primarily *Best Practice Guide: Haswell/Broadwell* (95 pp., 01/31/2017), *E5 v4 Product Family Technical Datasheet* (58 pp.), and *E5-2600 v4 Specification Update* (36 pp.).
 
-## O que a microarquitetura favorece na escrita de código
+## Code Patterns Favored by the Microarchitecture
 
-| Característica | Referência no PDF | Efeito prático em C/C++ |
+| Characteristic | PDF reference | Practical effect in C/C++ |
 | --- | --- | --- |
-| 2 pipelines FMA de 256 bits (Portas 0 e 1), 4 ALUs, até 8 µops/ciclo | BPG p. 5, p. 28 | Acumuladores independentes (unroll-by-2) escondem latência de FMA e saturam ambas as portas |
-| L1D 32 KB (64 B/ciclo load, 32 B/ciclo store, 4 ciclos) e L2 256 KB (64 B/ciclo → L1, 11 ciclos) | BPG p. 6 | Laços com acesso *unit-stride* (`stride = 1`) e *blocking/tiling* para caber em L1/L2 |
-| Linhas de cache de 64 bytes com protocolo de coerência | BPG p. 16, pp. 43–44 | Alinhamento e isolamento `alignas(64)` de contadores/atômicos escritos por threads distintas |
-| Instruções BMI1/BMI2 (operações bit a bit em 3 operandos) | BPG p. 8 | Manipulação compacta de máscaras de afinidade e índices sem ramificações desnecessárias |
-| Auto-vetorização e semântica sem aliasing | BPG pp. 37–38, p. 42 | Uso de `__restrict`/`__restrict__`, bloco básico único, tipos homogêneos no laço interno |
-| Controle de *denormals* (`FTZ`/`DAZ`) | BPG p. 30 | Escopo RAII ativando `FTZ`/`DAZ` em kernels FP evita *microcode assists* lentos |
-| `vzeroupper` em transições AVX2 → SSE/escalar | BPG pp. 30–31 | Evita penalidade de transição de estado de registradores YMM/XMM |
+| 2 256-bit FMA pipelines (Ports 0 and 1), 4 ALUs, up to 8 µops/cycle | BPG p. 5, p. 28 | Independent accumulators (unroll-by-2) hide FMA latency and saturate both ports |
+| L1D 32 KB (64 B/cycle load, 32 B/cycle store, 4 cycles) and L2 256 KB (64 B/cycle → L1, 11 cycles) | BPG p. 6 | Loops with *unit-stride* access (`stride = 1`) and *blocking/tiling* to fit in L1/L2 |
+| 64-byte cache lines with coherence protocol | BPG p. 16, pp. 43–44 | `alignas(64)` alignment and isolation of counters/atomics written by distinct threads |
+| BMI1/BMI2 instructions (3-operand bitwise operations) | BPG p. 8 | Compact manipulation of affinity masks and indices without unnecessary branches |
+| Auto-vectorization and no-aliasing semantics | BPG pp. 37–38, p. 42 | Use of `__restrict`/`__restrict__`, a single basic block, and homogeneous types in the inner loop |
+| *Denormal* control (`FTZ`/`DAZ`) | BPG p. 30 | RAII scope enabling `FTZ`/`DAZ` in FP kernels avoids slow *microcode assists* |
+| `vzeroupper` in AVX2 → SSE/scalar transitions | BPG pp. 30–31 | Avoids the YMM/XMM register-state transition penalty |
 
-## O que a microarquitetura desfavorece
+## Code Patterns Disfavored by the Microarchitecture
 
-| Padrão prejudicial | Referência no PDF | Causa microarquitetural |
+| Harmful pattern | PDF reference | Microarchitectural cause |
 | --- | --- | --- |
-| *False sharing* em variáveis atômicas próximas | BPG pp. 43–44 | Escrita invalida toda a linha de 64 B nos caches locais dos demais núcleos no *ring interconnect* |
-| Acesso não contíguo em laço interno (ex.: matriz `c[k][j]` invertida) | BPG p. 38 | Perda de localidade espacial e falha de vetorização (no exemplo do guia, reordenar laços gerou >10× ganho) |
-| Dependência falsa assumida pelo compilador | BPG p. 42 | Sem qualificador `restrict`, o compilador mantém execução escalar conservadora |
-| Transições AVX↔SSE sem `vzeroupper` | BPG p. 31 | Penalidade de hardware ao salvar/restaurar metades superiores de YMM |
-| Subnormais (*denormals*) em laços quentes FP | BPG p. 30 | Disparo de exceção/microcódigo fora do caminho rápido |
-| Divisão/módulo inteiro em caminho quente de despacho | BPG p. 5, p. 37 | Latência muito maior que comparação/subtração sem ramificação |
-| Escalonamento cego de threads além do ponto de saturação | BPG p. 43 | Contenção no *ring* e memória reduz ganho; exige política adaptativa e *budget* por workload |
+| *False sharing* in nearby atomic variables | BPG pp. 43–44 | A write invalidates the entire 64 B line in the other cores' local caches on the *ring interconnect* |
+| Non-contiguous access in an inner loop (e.g., inverted `c[k][j]` matrix) | BPG p. 38 | Loss of spatial locality and failed vectorization (in the guide's example, reordering loops produced >10× improvement) |
+| False dependency assumed by the compiler | BPG p. 42 | Without the `restrict` qualifier, the compiler retains conservative scalar execution |
+| AVX↔SSE transitions without `vzeroupper` | BPG p. 31 | Hardware penalty when saving/restoring upper YMM halves |
+| Subnormals (*denormals*) in hot FP loops | BPG p. 30 | Triggers an exception/microcode outside the fast path |
+| Integer division/modulo in a hot dispatch path | BPG p. 5, p. 37 | Much higher latency than branchless comparison/subtraction |
+| Blind thread scaling beyond the saturation point | BPG p. 43 | *Ring* and memory contention reduce gains; requires an adaptive policy and workload *budget* |
 
-## Compatibilidade fora da família de referência
+## Compatibility Beyond the Reference Family
 
-O guia destaca (p. 10) que recursos AVX2/FMA só aceleram código *compute-bound* — em código *memory-bound* o gargalo é largura de banda. Todas as otimizações adicionadas no ShaderCPU Oficial preservam detecção em tempo de execução (`CPUID` + `OSXSAVE`/`XGETBV`) e *fallback* seguro (`SSE2` e `ReferenceScalar`).
+The guide notes (p. 10) that AVX2/FMA features accelerate only *compute-bound* code—in *memory-bound* code, bandwidth is the bottleneck. All optimizations added to Official ShaderCPU preserve runtime detection (`CPUID` + `OSXSAVE`/`XGETBV`) and safe fallback (`SSE2` and `ReferenceScalar`).

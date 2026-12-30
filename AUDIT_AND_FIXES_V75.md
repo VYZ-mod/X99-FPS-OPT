@@ -1,23 +1,23 @@
-# Auditoria V7.4 e Correções V7.5 REAL
+# V7.4 Audit and V7.5 REAL Fixes
 
-## Fatos Documentados vs. Hipóteses vs. Propostas
+## Documented Facts vs. Hypotheses vs. Proposals
 
-- **Fato documentado (`Best-Practice-Guide_Haswell.pdf`, pp. 5–6; `E5_2680V4.pdf.pdf`, p. 44; CapFrameX real do usuário)**: E5-2680 v4 possui **14 núcleos / 28 threads**, **32 KB L1d** (4 ciclos, 8-way), **256 KB L2** (11 ciclos, 64 B/ciclo para L1), **35 MB L3**, suporte **AVX2/FMA** (sem AVX-512) e 4 canais DDR4 (embora a máquina de teste do usuário opere em **1x16 GB DDR4-2400 single-channel**).
-- **Fato documentado (`EG_04_ProgrammingLanguages.pdf`)**: tutorial histórico de 2004 (pré-compute-shader); os princípios reaproveitados são abstração, targets de compilação, técnicas alternativas e multipass.
-- **Fato medido no código v7.4 (bugs reais encontrados e corrigidos na V7.5)**:
-  1. **DRAM buffer menor que o L3**: `shadercpu_v7_lab.hpp` usava **32 MB** para banda DRAM e **16 MB** para latência de escrita DRAM — ambos cabiam dentro dos **35 MB de L3** do E5-2680 v4! Corrigido em `runCacheAndMemoryLabV75` com buffer `>= 2x LLC` (`64–128 MB` quick, `96–192 MB` full) e flag explícita `dram_exceeds_llc`.
-  2. **Contenção L3 isolada**: `measureL3ContentionRatio` alocava um buffer privado de 4 MB por thread. Adicionada `measureSharedLlcContentionRatio` sobre buffer compartilhado.
-  3. **Criação/destruição de threads em cada repetição**: os kernels de jogo v7.4 chamavam `std::thread` a cada rep. Substituído por `PersistentWorkerPool` alinhado a 64 bytes com medição separada de `dispatch_us` e `overhead_us`.
-  4. **Hardcode de experimentos `Beneficial`**: `shadercpu_v7_engine.hpp` marcava `IDEAL_PROCESSOR_HINTS`, `CORE_BOOST_RANKING` e `NUMA_LOCAL_CLUSTER` como `Beneficial` sem teste A/B real. Na V7.5 (`shadercpu_v75_engine.hpp`), padrões não testados são gravados honestamente como `Neutral`.
-  5. **Validação cruzada no mesmo buffer**: v7.4 reavaliava o mesmo buffer estático. Na V7.5, treino e validação *hold-out* usam sementes/dados independentes (`trainSeed` vs `holdoutSeed`).
-  6. **Confiança tratada como probabilidade**: substituída por `uncertainty_hw_pct` (meia-largura robusta via MAD × 1,4826 × 1,96 / √n).
-  7. **Política F1 ignorava os kernels**: `computeF1RuntimeDecisionFromV4` reconecta os resultados de `MixedWorkload` e `SimdVector` **somente** quando `validated_independent == 1 && verdict == Promote`.
-  8. **SIMD fallback rotulado como AVX2/FMA**: `computeF1RuntimeDecisionFromV4` ignora `avx2_mops`/`fma_mops` quando `avx2_native == 0`/`fma_native == 0`.
-  9. **Throttling de background por denylist**: adicionado `isBgThrottleAllowedOptIn` exigindo opt-in explícito e allowlist positiva.
-  10. **Caminhos relativos em `X99FPSOPT.cpp`**: adicionada `initExeDirPaths()` com `GetModuleFileNameW` para evitar `C:\Windows\System32` ao rodar como Admin.
+- **Documented fact (`Best-Practice-Guide_Haswell.pdf`, pp. 5–6; `E5_2680V4.pdf.pdf`, p. 44; user's actual CapFrameX data)**: the E5-2680 v4 has **14 cores / 28 threads**, **32 KB L1d** (4 cycles, 8-way), **256 KB L2** (11 cycles, 64 B/cycle to L1), **35 MB L3**, **AVX2/FMA** support (no AVX-512), and 4 DDR4 channels (although the user's test machine runs **1x16 GB DDR4-2400 single-channel**).
+- **Documented fact (`EG_04_ProgrammingLanguages.pdf`)**: a historical 2004 tutorial (pre-compute-shader); the reused principles are abstraction, compilation targets, alternative techniques, and multipass.
+- **Fact measured in v7.4 code (actual bugs found and fixed in V7.5)**:
+  1. **DRAM buffer smaller than L3**: `shadercpu_v7_lab.hpp` used **32 MB** for DRAM bandwidth and **16 MB** for DRAM write latency—both fit inside the E5-2680 v4's **35 MB L3**! Fixed in `runCacheAndMemoryLabV75` with a buffer `>= 2x LLC` (`64–128 MB` quick, `96–192 MB` full) and an explicit `dram_exceeds_llc` flag.
+  2. **Isolated L3 contention measurement**: `measureL3ContentionRatio` allocated a private 4 MB buffer per thread. Added `measureSharedLlcContentionRatio` using a shared buffer.
+  3. **Creating/destroying threads on every repetition**: the v7.4 game kernels called `std::thread` on every repetition. Replaced with a 64-byte-aligned `PersistentWorkerPool` and separate measurements of `dispatch_us` and `overhead_us`.
+  4. **Hardcoded `Beneficial` experiments**: `shadercpu_v7_engine.hpp` marked `IDEAL_PROCESSOR_HINTS`, `CORE_BOOST_RANKING`, and `NUMA_LOCAL_CLUSTER` as `Beneficial` without a real A/B test. In V7.5 (`shadercpu_v75_engine.hpp`), untested defaults are honestly recorded as `Neutral`.
+  5. **Cross-validation on the same buffer**: v7.4 reevaluated the same static buffer. In V7.5, training and hold-out validation use independent seeds/data (`trainSeed` vs. `holdoutSeed`).
+  6. **Confidence treated as probability**: replaced with `uncertainty_hw_pct` (robust half-width via MAD × 1.4826 × 1.96 / √n).
+  7. **F1 policy ignored kernels**: `computeF1RuntimeDecisionFromV4` reconnects `MixedWorkload` and `SimdVector` results **only** when `validated_independent == 1 && verdict == Promote`.
+  8. **SIMD fallback labeled as AVX2/FMA**: `computeF1RuntimeDecisionFromV4` ignores `avx2_mops`/`fma_mops` when `avx2_native == 0`/`fma_native == 0`.
+  9. **Background throttling by denylist**: added `isBgThrottleAllowedOptIn`, requiring explicit opt-in and a positive allowlist.
+  10. **Relative paths in `X99FPSOPT.cpp`**: added `initExeDirPaths()` with `GetModuleFileNameW` to avoid `C:\Windows\System32` when running as Admin.
 
-## Limitações / Não Verificado neste Ambiente
+## Limitations / Not Verified in This Environment
 
-- Compilação MSVC (`X99FPSOPT.exe` / Windows SDK / `PowrProf.lib`) **não foi executada** aqui (sandbox Linux). Todos os testes de lógica e núcleo C++ foram compilados e aprovados em `g++ -std=c++17 -O2 -Wall -Wextra -pthread` (0 avisos).
-- Telemetria real de **PresentMon/ETW** (frametime ms em jogo) ainda depende de integração externa no Windows; `AdaptiveObserverLoop` suporta a interface `has_frametime` mas **não** inventa FPS a partir de `% CPU`.
-- Os ganhos de FPS em jogos reais (ex.: TLOU1, GoW3) continuam sendo hipóteses até medição A/B real no Windows 11 com o executável compilado.
+- MSVC compilation (`X99FPSOPT.exe` / Windows SDK / `PowrProf.lib`) was **not run** here (Linux sandbox). All C++ core and logic tests were compiled and passed with `g++ -std=c++17 -O2 -Wall -Wextra -pthread` (0 warnings).
+- Actual **PresentMon/ETW** telemetry (in-game frametime in ms) still depends on external integration in Windows; `AdaptiveObserverLoop` supports the `has_frametime` interface but does **not** invent FPS from `% CPU`.
+- FPS gains in real games (e.g., TLOU1, GoW3) remain hypotheses until actual A/B measurements are taken on Windows 11 with the compiled executable.

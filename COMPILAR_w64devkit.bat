@@ -21,7 +21,7 @@ type nul > "%LOG%"
 set "FALHOU="
 if exist %OUT%\X99FPSOPT_Hook.dll del %OUT%\X99FPSOPT_Hook.dll
 
-rem Ajuda so para o MinGW, criada na pasta de saida. O codigo-fonte nao e alterado.
+rem MinGW-only help, created in the output folder. The source code is not modified.
 set "COMPAT="
 findstr /c:"_PROCESSOR_POWER_INFORMATION" next\tools\X99FPSOPT.cpp >nul && goto compilar
 > %OBJ%\compat.h echo typedef struct _PROCESSOR_POWER_INFORMATION {

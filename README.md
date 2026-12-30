@@ -1,4 +1,7 @@
 X99 FPS OPT — Experimental Topology, Thread Placement, and Background Memory Optimization for X99 V4 Processors
+
+**Source code navigation:** see [`next/README.md`](next/README.md) for the organized source tree, build files, and tests.
+
 > ⚠️ IMPORTANT NOTICE AND DISCLAIMER — READ BEFORE USING
 >  * Experimental AI-assisted project: this mod was designed and developed with the help of artificial intelligence and is in an experimental stage.
 >  * No liability for issues: the author and any contributors are not responsible for any kind of issue resulting from the use of this source code or the generated executables, including instability, performance drops, stuttering, Blue Screens of Death (BSODs), game crashes, anti-cheat bans/blocks, data loss, or system damage.

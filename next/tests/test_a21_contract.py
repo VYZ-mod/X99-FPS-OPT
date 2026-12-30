@@ -9,7 +9,7 @@ assert "GetThreadInformation" in s and "SetThreadInformation" in s
 assert "g_leases" in s and "static void restore()" in s
 assert "pid==foreground" in s and "visibleWindow(pid)" in s
 assert "does NOT alter" in s or "Não altera" in d
-assert "Não reserva RAM" in d and "Dry-run" in d
+assert "does not reserve RAM" in d and "Dry-run" in d
 print("A2.1 contract: PASS")
 
 # A2.1-HF1: periodic reconciliation must discover hot-added TIDs and avoid a 16-thread cap.

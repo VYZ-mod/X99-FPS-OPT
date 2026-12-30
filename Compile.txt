@@ -1,41 +1,41 @@
-X99 FPS OPT — UNIFIED GUI / COMPILAÇÃO
+X99 FPS OPT — UNIFIED GUI / BUILD
 
-Saída: X99FPSOPT.exe (um único executável x64; aplicação Win32 GUI)
+Output: X99FPSOPT.exe (a single x64 executable; Win32 GUI application)
 
-Requisitos:
+Requirements:
 - Windows 10/11 x64
 - Visual Studio 2022
-- Carga de trabalho "Desenvolvimento para desktop com C++"
+- "Desktop development with C++" workload
 - MSVC v143 e Windows SDK
 
-Compilação:
-1. Extraia o ZIP mantendo a estrutura de pastas.
-2. Abra next/project/X99FPSOPT.sln no Visual Studio 2022.
-3. Selecione Release | x64.
-4. Use Compilar > Compilar Solução.
+Build:
+1. Extract the ZIP while preserving the folder structure.
+2. Open next/project/X99FPSOPT.sln in Visual Studio 2022.
+3. Select Release | x64.
+4. Select Build > Build Solution.
 
-Ou, no Developer Command Prompt do Visual Studio:
+Or, in the Visual Studio Developer Command Prompt:
   cd next\project
   msbuild X99FPSOPT.sln /m /p:Configuration=Release /p:Platform=x64
 
-O executável será criado em:
+The executable will be created at:
   next\artifacts\Release\x64\X99FPSOPT.exe
 
-Uso:
-1. Abra X99FPSOPT.exe.
-2. Confira se a CPU foi identificada como um E5 v4 class com 10–22 núcleos físicos ativos.
-3. Clique em CALIBRAR PAIRLAT e aguarde a matriz ser medida.
-4. Deixe o jogo em primeiro plano e pressione F1.
-5. Pressione F2 para restaurar. A troca de foco e o fechamento também restauram.
+Usage:
+1. Open X99FPSOPT.exe.
+2. Check that the CPU was identified as an E5 v4 class processor with 10–22 active physical cores.
+3. Click CALIBRAR PAIRLAT and wait for the matrix to be measured.
+4. Bring the game to the foreground and press F1.
+5. Press F2 to restore. Changing focus or closing the app also restores the settings.
 
-A calibração grava X99FPSOPT_Pairlat.csv ao lado do executável. O CSV v4 é específico da topologia ativa atual; se trocar de CPU, habilitar/desabilitar núcleos, mudar SMT ou alterar a BIOS, calibre novamente. O identificador lê o nome/modelo via CPUID, núcleos e threads ativos via Windows, estado SMT, cache L3 e frequências reportadas. Aceita LCC, MCC e HCC; não há lista fixa de SKUs nem matriz de 16/32 threads. A contagem ativa não precisa coincidir com a configuração original do SKU.
+Calibration writes X99FPSOPT_Pairlat.csv next to the executable. CSV v4 is specific to the current active topology; recalibrate if you replace the CPU, enable/disable cores, change SMT, or change the BIOS. The identifier reads the name/model through CPUID, active cores and threads through Windows, SMT state, L3 cache, and reported frequencies. LCC, MCC, and HCC are supported; there is no fixed SKU list or 16/32-thread matrix. The active count does not need to match the SKU's factory configuration.
 
-Limites importantes:
-- Pairlat é um proxy empírico de custo de comunicação entre núcleos, não um leitor físico de Ring ID.
-- F1 aplica somente sugestões reversíveis de processador do Windows aos threads quentes selecionados. Não altera o hardware do Ring Bus, frequência, tensão, afinidade global, SMT ou núcleos habilitados.
-- A aplicação é bloqueada se o mapeamento medido não superar o gate conservador.
-- Nenhum ganho de FPS é garantido; valide em jogo com frametimes, 1% lows e 0.1% lows.
-- Não há driver de kernel, serviço, MSR write, rede ou telemetria.
+Important limitations:
+- Pairlat is an empirical proxy for inter-core communication cost, not a physical Ring ID reader.
+- F1 applies only reversible Windows processor hints to selected hot threads. It does not change Ring Bus hardware, frequency, voltage, global affinity, SMT, or enabled cores.
+- Application is blocked if the measured mapping does not pass the conservative gate.
+- No FPS improvement is guaranteed; validate in-game using frametimes, 1% lows, and 0.1% lows.
+- There is no kernel driver, service, MSR write, network access, or telemetry.
 
-Validação:
-Os testes portáveis de lógica e os contratos de integração passaram no ambiente de desenvolvimento. Este ambiente não possui MSVC/Windows SDK; portanto, o EXE ainda precisa ser compilado e testado em Windows 10/11 x64 antes de uso real.
+Validation:
+Portable logic tests and integration contracts passed in the development environment. This environment does not have MSVC/Windows SDK; therefore, the EXE still needs to be built and tested on Windows 10/11 x64 before real-world use.

@@ -1,4 +1,4 @@
-X99 FPS OPT — validação portátil da cópia limpa — 2026-12-16
+X99 FPS OPT — portable validation of the clean copy — 2026-12-16
 
 PASS
 - C++17 -O2 -Wall -Wextra -Werror: test_hot_thread_select.cpp

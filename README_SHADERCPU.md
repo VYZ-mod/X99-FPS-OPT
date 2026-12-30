@@ -1,90 +1,90 @@
-# ShaderCPU — Autoaprimorador Adaptativo (E5 v4 class Broadwell-EP)
+# ShaderCPU — Adaptive Optimizer (E5 v4 class Broadwell-EP)
 
-O **ShaderCPU** é um módulo de calibração adaptativa construído sobre a versão unificada `X99FPSOPT_UNIFIED_E5V4_10_TO_22_DYNAMIC`. Em vez de aplicar um perfil genérico para toda CPU 2011-3, ele mede o computador real em tempo de execução, testa configurações controladas, aprende quais combinações entregam melhor throughput com menor latência de cauda (p99) e jitter (MAD), e salva o resultado em um arquivo binário próprio: **`X99_OPT_PROFILE.bin`** (formato `SHCP v1` com verificação de integridade CRC32 e fingerprint da máquina).
-
----
-
-## Como funciona (4 Etapas)
-
-1. **Reconhecimento do hardware (Diagnóstico automático)**
-   - Identifica via CPUID/SO: string da CPU, família/modelo (`Family 6 / Model 0x4F` para Broadwell-EP), núcleos físicos ativos (10 a 22), threads lógicas ativas, estado SMT (`ON`, `OFF` ou `MIXED`), nós NUMA e hierarquia de cache (L1d, L2, L3, linha de cache de 64 B).
-   - Não depende de lista fixa de SKUs nem presume que todo processador tenha a mesma topologia (aceita LCC, MCC e HCC, incluindo núcleos desabilitados na BIOS).
-
-2. **Treinamento controlado (Calibração)**
-   - Executa aquecimento (*warmup*) e múltiplas repetições por configuração para evitar escolhas aleatórias por picos do Windows.
-   - **Sweep A — Workers & SMT**: compara quantidades de workers usando apenas núcleos físicos (`N/2`, `N-2`, `N-1`, `N`) versus threads lógicas com SMT (`N + N/2`, `2N`).
-   - **Sweep B — Distribuição de tarefas & Work-Stealing**: compara `STATIC_CONTIGUOUS`, `WORK_STEALING_DEQUE` e `CLUSTER_LOCAL_STEAL` (roubo preferencial de vizinhos próximos), com lotes (`steal_batch`) de 1, 2 e 4.
-   - **Sweep C — Tiles & Cache**: testa tamanhos de tiles alinhados à hierarquia Broadwell-EP (`8`, `16`, `32 KB` L1d, `64`, `128`, `256 KB` L2, `512`, `1024`, `2560 KB` slice de L3 por núcleo), com slots alinhados em 64 bytes (`alignas(64)`) para evitar *false sharing*.
-   - **Métrica composta**: combina throughput (`Mops/s`), latência `p50`/`p95`/`p99` e estabilidade (`MAD`).
-
-3. **Geração do perfil (`X99_OPT_PROFILE.bin`)**
-   - Salva o perfil binário validado por **CRC32** contendo: fingerprint da máquina, configuração vencedora, métricas medidas (vencedor vs baseline), histórico de geração (`training_generation`) e política de restauração/segurança.
-   - Gera também `X99_OPT_PROFILE_report.txt` com a tabela completa de todas as medições.
-   - **Evolução adaptativa**: em novos treinamentos na mesma máquina, a nova configuração só substitui o campeão anterior se superar a margem mínima de ruído (≥ 2%).
-
-4. **Aplicação e Reuso**
-   - Nas próximas execuções, o perfil é carregado e validado (CRC32 + fingerprint exato da CPU/BIOS/SMT/NUMA/L3) sem precisar retreinar.
-   - Se trocar de CPU, ativar/desativar núcleos ou alterar SMT na BIOS, o carregador recusa o perfil antigo e solicita recalibração.
+**ShaderCPU** is an adaptive calibration module built on the unified `X99FPSOPT_UNIFIED_E5V4_10_TO_22_DYNAMIC` version. Instead of applying a generic profile to every 2011-3 CPU, it measures the actual computer at runtime, tests controlled configurations, learns which combinations deliver better throughput with lower tail latency (p99) and jitter (MAD), and saves the result in its own binary file: **`X99_OPT_PROFILE.bin`** (`SHCP v1` format with CRC32 integrity checking and a machine fingerprint).
 
 ---
 
-## Distinção técnica obrigatória
+## How It Works (4 Steps)
 
-O arquivo `X99_OPT_PROFILE.bin` **não** otimiza o Windows sozinho — ele precisa ser lido por um aplicativo que aplique as configurações permitidas:
+1. **Hardware identification (automatic diagnostics)**
+   - Identifies the CPU string, family/model (`Family 6 / Model 0x4F` for Broadwell-EP), active physical cores (10 to 22), active logical threads, SMT state (`ON`, `OFF`, or `MIXED`), NUMA nodes, and cache hierarchy (L1d, L2, L3, 64 B cache line) through CPUID/OS.
+   - It does not rely on a fixed SKU list or assume that every processor has the same topology (it supports LCC, MCC, and HCC, including BIOS-disabled cores).
 
-- **Sistema (Windows)**: prioridades reversíveis, políticas de agendamento por processo, sugestões *ideal-processor* (F1/F2 no `X99FPSOPT.exe`) e lease opcional de prioridade de memória em segundo plano.
-- **Motor próprio (ShaderCPU)**: controle total sobre número de workers, filas *work-stealing*, tamanho de tiles e alinhamento em 64 B.
-- **Jogos externos**: não há modificação de executáveis nem controle direto das filas internas do jogo — apenas dicas reversíveis permitidas pelo escalonador do Windows.
+2. **Controlled training (calibration)**
+   - Runs warmup and multiple repetitions per configuration to avoid random choices caused by Windows spikes.
+   - **Sweep A — Workers & SMT**: compares worker counts using only physical cores (`N/2`, `N-2`, `N-1`, `N`) versus logical threads with SMT (`N + N/2`, `2N`).
+   - **Sweep B — Task distribution & work stealing**: compares `STATIC_CONTIGUOUS`, `WORK_STEALING_DEQUE`, and `CLUSTER_LOCAL_STEAL` (preferentially stealing from nearby neighbors), with batch sizes (`steal_batch`) of 1, 2, and 4.
+   - **Sweep C — Tiles & cache**: tests tile sizes aligned with the Broadwell-EP hierarchy (`8`, `16`, `32 KB` L1d, `64`, `128`, `256 KB` L2, `512`, `1024`, `2560 KB` L3 slice per core), with slots aligned to 64 bytes (`alignas(64)`) to avoid *false sharing*.
+   - **Composite metric**: combines throughput (`Mops/s`), `p50`/`p95`/`p99` latency, and stability (`MAD`).
 
-## Limites de segurança (invariantes verificados no código)
+3. **Profile generation (`X99_OPT_PROFILE.bin`)**
+   - Saves the **CRC32**-validated binary profile containing the machine fingerprint, winning configuration, measured metrics (winner vs. baseline), generation history (`training_generation`), and restoration/safety policy.
+   - Also generates `X99_OPT_PROFILE_report.txt` with the complete table of all measurements.
+   - **Adaptive evolution**: in subsequent training runs on the same machine, the new configuration replaces the previous champion only if it exceeds the minimum noise margin (≥ 2%).
 
-- **Não** escreve em MSRs.
-- **Não** modifica/patcheia executáveis de jogos ou do sistema.
-- **Não** força frequências, tensões nem desativa núcleos.
-- **Não** instala drivers de kernel, serviços ou telemetria.
-- Todas as dicas de escalonamento na GUI são restauradas automaticamente com **F2**, ao trocar de janela ou ao fechar o programa.
+4. **Application and reuse**
+   - On subsequent runs, the profile is loaded and validated (CRC32 + exact CPU/BIOS/SMT/NUMA/L3 fingerprint) without retraining.
+   - If the CPU is replaced, cores are enabled/disabled, or SMT is changed in the BIOS, the loader rejects the old profile and requests recalibration.
 
 ---
 
-## Uso pela CLI (`ShaderCPU`)
+## Required Technical Distinction
+
+The `X99_OPT_PROFILE.bin` file does **not** optimize Windows by itself—it must be read by an application that applies the permitted settings:
+
+- **System (Windows)**: reversible priorities, per-process scheduling policies, *ideal-processor* hints (F1/F2 in `X99FPSOPT.exe`), and an optional background memory-priority lease.
+- **Own engine (ShaderCPU)**: full control over worker count, *work-stealing* queues, tile size, and 64 B alignment.
+- **External games**: game executables are not modified, and internal game queues are not controlled directly—only reversible hints allowed by the Windows scheduler are used.
+
+## Safety Limits (Invariants Verified in Code)
+
+- Does **not** write to MSRs.
+- Does **not** modify or patch game or system executables.
+- Does **not** force frequencies or voltages, or disable cores.
+- Does **not** install kernel drivers or services, or use telemetry.
+- All GUI scheduling hints are restored automatically with **F2**, when the active window changes, or when the program closes.
+
+---
+
+## CLI Usage (`ShaderCPU`)
 
 ```bash
-# Diagnóstico do hardware
+# Hardware diagnostics
 ShaderCPU --diagnose
 
-# Treinamento completo (gera X99_OPT_PROFILE.bin e X99_OPT_PROFILE_report.txt)
+# Full training (generates X99_OPT_PROFILE.bin and X99_OPT_PROFILE_report.txt)
 ShaderCPU --train --profile X99_OPT_PROFILE.bin --report X99_OPT_PROFILE_report.txt
 
-# Treinamento rápido (teste inicial)
+# Quick training (initial test)
 ShaderCPU --train --quick --profile X99_OPT_PROFILE.bin
 
-# Inspecionar perfil salvo e validar fingerprint da máquina
+# Inspect the saved profile and validate the machine fingerprint
 ShaderCPU --inspect --profile X99_OPT_PROFILE.bin
 
-# Carregar e aplicar configuração ao motor ShaderCPU (verifica ganho ao vivo)
+# Load and apply the configuration to the ShaderCPU engine (checks for a live improvement)
 ShaderCPU --apply --profile X99_OPT_PROFILE.bin
 
-# Confirmar política de restauração
+# Confirm the restoration policy
 ShaderCPU --restore --profile X99_OPT_PROFILE.bin
 
-# Autoteste interno
+# Internal self-test
 ShaderCPU --selftest
 ```
 
-## Compilação
+## Build
 
-### Windows 11 (Visual Studio 2022 / MSVC x64 — GUI unificada)
-1. Abra `next/project/X99FPSOPT.sln` no Visual Studio 2022.
-2. Selecione `Release | x64`.
-3. Compile a solução (`Build Solution`).
-4. Saída: `next/artifacts/Release/x64/X99FPSOPT.exe` (inclui os botões **CALIBRAR PAIRLAT** e **TREINAR SHADERCPU | GERAR PERFIL**).
+### Windows 11 (Visual Studio 2022 / MSVC x64 — unified GUI)
+1. Open `next/project/X99FPSOPT.sln` in Visual Studio 2022.
+2. Select `Release | x64`.
+3. Build the solution (`Build Solution`).
+4. Output: `next/artifacts/Release/x64/X99FPSOPT.exe` (includes the **CALIBRAR PAIRLAT** and **TREINAR SHADERCPU | GERAR PERFIL** buttons).
 
-### Windows CLI standalone (MSVC Developer Command Prompt)
+### Standalone Windows CLI (MSVC Developer Command Prompt)
 ```bat
 cl /std:c++17 /O2 /EHsc /I next\core next\tools\ShaderCPU.cpp /Fe:ShaderCPU.exe
 ```
 
-### Linux / POSIX (para testes e validação)
+### Linux / POSIX (for testing and validation)
 ```bash
 g++ -std=c++17 -O2 -Wall -Wextra -pthread -I next/core next/tools/ShaderCPU.cpp -o ShaderCPU
 ```

@@ -1,46 +1,46 @@
-# Relatório de Reestruturação, Microotimização e Remoção de Marcas
+# Refactoring, Micro-Optimization, and Brand-Reference Removal Report
 
-## 1. Novo header de primitivas portáteis (`next/core/shadercpu_arch_style.hpp`)
-Centraliza macros e utilitários C++17 compatíveis com MSVC 2022, GCC e Clang (zero dependências externas):
-- `SCPU_RESTRICT` (`__restrict` / `__restrict__`) para eliminar aliasing conservador em laços quentes.
-- `SCPU_LIKELY` / `SCPU_UNLIKELY` para ajudar previsão de saltos e layout de *basic blocks*.
-- `SCPU_PREFETCH_T0` / `SCPU_PREFETCH_NTA` (protegidos por `#if defined(__x86_64__) || defined(_M_X64)`).
-- `SCPU_ZEROUPPER()` (chama `_mm256_zeroupper()` quando compilado com `__AVX2__`).
-- `CacheLinePadded<T>` (`alignas(64)`) para isolamento contra *false sharing*.
-- `ScopedFlushDenormals` (RAII configurando bits `FTZ` e `DAZ` no `MXCSR` e restaurando no destrutor).
-- `wrapIndex(sum, count)` para evitar módulo inteiro `%` em laços de filas por cluster.
+## 1. New Portable-Primitives Header (`next/core/shadercpu_arch_style.hpp`)
+Centralizes C++17 macros and utilities compatible with MSVC 2022, GCC, and Clang (no external dependencies):
+- `SCPU_RESTRICT` (`__restrict` / `__restrict__`) to eliminate conservative aliasing assumptions in hot loops.
+- `SCPU_LIKELY` / `SCPU_UNLIKELY` to help with branch prediction and *basic block* layout.
+- `SCPU_PREFETCH_T0` / `SCPU_PREFETCH_NTA` (guarded by `#if defined(__x86_64__) || defined(_M_X64)`).
+- `SCPU_ZEROUPPER()` (calls `_mm256_zeroupper()` when compiled with `__AVX2__`).
+- `CacheLinePadded<T>` (`alignas(64)`) to isolate against *false sharing*.
+- `ScopedFlushDenormals` (RAII sets the `FTZ` and `DAZ` bits in `MXCSR` and restores them in the destructor).
+- `wrapIndex(sum, count)` to avoid integer modulo `%` in cluster queue loops.
 
-## 2. Refatoração de código-fonte existente
+## 2. Refactoring Existing Source Code
 - **`next/core/shadercpu_v75_pool.hpp`**:
-  - `ClusterCursor`: separou `next` (escrita atômica frequente) e `end` (somente leitura durante o despacho) em linhas de cache distintas de 64 bytes.
-  - `remaining_`: isolado com `alignas(64)` para evitar *cache-line bouncing* com `mtx_`/`generation_`.
-  - Laço `ClusterLocal`: substituiu `(home + off) % nc` por `shadercpu::arch::wrapIndex(home + off, nc)`.
-  - `workerDone_`: relaxou `memory_order_release` redundante para `memory_order_relaxed` (a publicação ocorre em `remaining_.fetch_sub(1, acq_rel)`).
+  - `ClusterCursor`: separated `next` (frequent atomic writes) and `end` (read-only during dispatch) onto distinct 64-byte cache lines.
+  - `remaining_`: isolated with `alignas(64)` to avoid *cache-line bouncing* with `mtx_`/`generation_`.
+  - `ClusterLocal` loop: replaced `(home + off) % nc` with `shadercpu::arch::wrapIndex(home + off, nc)`.
+  - `workerDone_`: relaxed redundant `memory_order_release` to `memory_order_relaxed` (publication occurs in `remaining_.fetch_sub(1, acq_rel)`).
 - **`next/core/shadercpu_v75_kernels.hpp`**:
-  - Adicionou `SCPU_RESTRICT` em `simdKernelScalar` e `simdKernelDispatch`.
-  - Implementou dois acumuladores independentes (`acc0`/`acc1`) no caminho `AVX2+FMA` (passo 16) e `SSE2` (passo 8), explorando ambos os pipelines FMA (BPG p. 5).
-  - Adicionou `ScopedFlushDenormals` e `SCPU_ZEROUPPER()` ao término do bloco `AVX2+FMA`.
-  - Eliminou 2 avisos `-Waggressive-loop-optimizations` presentes na versão original sob `g++ -O2 -mavx2 -mfma`.
+  - Added `SCPU_RESTRICT` to `simdKernelScalar` and `simdKernelDispatch`.
+  - Implemented two independent accumulators (`acc0`/`acc1`) in the `AVX2+FMA` (step 16) and `SSE2` (step 8) paths, using both FMA pipelines (BPG p. 5).
+  - Added `ScopedFlushDenormals` and `SCPU_ZEROUPPER()` at the end of the `AVX2+FMA` block.
+  - Eliminated 2 `-Waggressive-loop-optimizations` warnings present in the original version with `g++ -O2 -mavx2 -mfma`.
 - **`next/core/shadercpu_v76_dispatch.hpp`**:
-  - Incluiu `shadercpu_arch_style.hpp` e qualificou `cpuTiledTransform` com `SCPU_RESTRICT`.
+  - Included `shadercpu_arch_style.hpp` and qualified `cpuTiledTransform` with `SCPU_RESTRICT`.
 
-## 3. Remoção de referências comerciais
-- **Interface gráfica (`X99FPSOPT.cpp`)**: 0 menções comerciais visíveis às marcas marcas comerciais de CPU.
-- **Tabelas de tradução (`shadercpu_i18n.hpp`)**: 0 menções em todos os 4 idiomas (`pt-BR`, `en-US`, `es-ES`, `zh-CN`), validado por asserção em `test_official_arch_i18n.cpp`.
-- **Documentação própria (`README_*.md`, `Compile.txt`, comentários de `ShaderCPU.cpp` e `A2_0_ForegroundAutoLease.cpp`)**: referências promocionais substituídas por nomenclatura técnica neutra (`E5 v4 class`, `Broadwell-EP`).
-- **Exceção preservada**: `detectCpu()` continua lendo e exibindo verbatim a *brand string* real via `CPUID` (`0x80000002..0x80000004`), e `rb_x99_v4.hpp` mantém o reconhecimento técnico de SKU sem falsificação de hardware.
+## 3. Removal of Commercial References
+- **Graphical interface (`X99FPSOPT.cpp`)**: 0 visible commercial references to CPU brands.
+- **Translation tables (`shadercpu_i18n.hpp`)**: 0 mentions across all 4 languages (`pt-BR`, `en-US`, `es-ES`, `zh-CN`), verified by an assertion in `test_official_arch_i18n.cpp`.
+- **Project documentation (`README_*.md`, `Compile.txt`, comments in `ShaderCPU.cpp` and `A2_0_ForegroundAutoLease.cpp`)**: promotional references replaced with neutral technical terminology (`E5 v4 class`, `Broadwell-EP`).
+- **Preserved exception**: `detectCpu()` continues to read and display the actual *brand string* verbatim via `CPUID` (`0x80000002..0x80000004`), and `rb_x99_v4.hpp` retains technical SKU recognition without hardware misrepresentation.
 
-## 4. Atualização R2 — Abertura, carregamento, GUI e compilação completa
-- **`next/core/shadercpu_profile.hpp`**: `crc32()` substituído por tabela lookup de 1 KB alinhada em 64 B (`alignas(64)`) residente em L1D, mantendo saída 100% bit-idêntica (`0x33EDB42F`).
+## 4. R2 Update — Startup, Loading, GUI, and Full Build
+- **`next/core/shadercpu_profile.hpp`**: replaced `crc32()` with a 1 KB lookup table aligned to 64 B (`alignas(64)`) and resident in L1D, preserving a 100% bit-identical output (`0x33EDB42F`).
 - **`next/tools/X99FPSOPT.cpp`**:
-  - Cache único de `shadercpu::HardwareFingerprint g_liveHw` em `wWinMain()` (evita segunda rodada de `CPUID`/topologia ao atualizar banner de perfil).
-  - Cache persistente de objetos GDI (`HBRUSH`/`HPEN`) criados em `WM_CREATE` e liberados em `WM_DESTROY` (zero alocações/liberações de kernel GDI por `WM_PAINT`/`WM_DRAWITEM`).
-  - `ProgressState` alinhado com `alignas(64)`.
-- **`next/tools/A2_0_ForegroundAutoLease.cpp`**: `g_pollCtrl` isolado com `alignas(64)`.
-- **`next/project/X99FPSOPT_Combined.vcxproj`**: adicionou `shadercpu_arch_style.hpp` e `shadercpu_i18n.hpp` e bloco explícito `Release|x64` (`MaxSpeed`, `AnySuitable`, `IntrinsicFunctions`, `Speed`, `FunctionLevelLinking`, `StringPooling`, `WholeProgramOptimization`, `EnableCOMDATFolding`, `OptimizeReferences`, `UseLinkTimeCodeGeneration`), mantendo compatibilidade segura SSE2.
+  - Single cached `shadercpu::HardwareFingerprint g_liveHw` in `wWinMain()` (avoids a second `CPUID`/topology pass when updating the profile banner).
+  - Persistent cache of GDI objects (`HBRUSH`/`HPEN`) created in `WM_CREATE` and released in `WM_DESTROY` (zero GDI kernel allocations/frees per `WM_PAINT`/`WM_DRAWITEM`).
+  - `ProgressState` aligned with `alignas(64)`.
+- **`next/tools/A2_0_ForegroundAutoLease.cpp`**: isolated `g_pollCtrl` with `alignas(64)`.
+- **`next/project/X99FPSOPT_Combined.vcxproj`**: added `shadercpu_arch_style.hpp` and `shadercpu_i18n.hpp` and an explicit `Release|x64` block (`MaxSpeed`, `AnySuitable`, `IntrinsicFunctions`, `Speed`, `FunctionLevelLinking`, `StringPooling`, `WholeProgramOptimization`, `EnableCOMDATFolding`, `OptimizeReferences`, `UseLinkTimeCodeGeneration`), retaining safe SSE2 compatibility.
 
-## 5. Atualização R3 — Auditoria e isolamento de cache-line em todo o projeto (29 arquivos C/C++)
-- **`next/core/shadercpu_v7_lab.hpp`**: isolou os pares de atômicos `ready`/`go` (2 pontos) e `phase`/`arrived` com `alignas(64)`. Manteve `SharedSameLine` propositalmente sem padding porque sua finalidade é medir *false sharing* contra `PaddedSeparateLines`.
-- **`next/core/shadercpu_v7_game_kernels.hpp`**: isolou `next` e `checksum` em linhas de 64 bytes distintas em `kernelJobSystem()`.
-- **`next/core/shadercpu_engine.hpp`**: separou `cursor` (escrita atômica frequente) e `end` (leitura) em `WorkerSlot` em linhas de cache distintas de 64 bytes.
-- **`next/tools/A2_1_BackgroundMemoryLease.cpp`**: isolou `g_pending` com `alignas(64)` fora da mesma linha de `g_foreground`.
+## 5. R3 Update — Project-Wide Audit and Cache-Line Isolation (29 C/C++ Files)
+- **`next/core/shadercpu_v7_lab.hpp`**: isolated the `ready`/`go` atomic pairs (2 locations) and `phase`/`arrived` with `alignas(64)`. Intentionally left `SharedSameLine` unpadded because it is used to measure *false sharing* against `PaddedSeparateLines`.
+- **`next/core/shadercpu_v7_game_kernels.hpp`**: isolated `next` and `checksum` onto separate 64-byte lines in `kernelJobSystem()`.
+- **`next/core/shadercpu_engine.hpp`**: separated `cursor` (frequent atomic writes) and `end` (reads) in `WorkerSlot` onto distinct 64-byte cache lines.
+- **`next/tools/A2_1_BackgroundMemoryLease.cpp`**: isolated `g_pending` with `alignas(64)`, moving it off the cache line shared with `g_foreground`.

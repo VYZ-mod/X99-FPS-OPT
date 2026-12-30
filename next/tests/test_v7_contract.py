@@ -2,6 +2,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 gui = (root / "tools" / "X99FPSOPT.cpp").read_text(encoding="utf-8")
+i18n = (root / "core" / "shadercpu_i18n.hpp").read_text(encoding="utf-8")
+ui = gui + i18n
 a20 = (root / "tools" / "A2_0_ForegroundAutoLease.cpp").read_text(encoding="utf-8")
 cli = (root / "tools" / "ShaderCPU.cpp").read_text(encoding="utf-8")
 vcx = (root / "project" / "X99FPSOPT_Combined.vcxproj").read_text(encoding="utf-8")
@@ -17,14 +19,16 @@ for forbidden in ["Módulo A", "Modulo A", "Módulo B", "Modulo B", "MODULE A", 
 
 # v7.1 GUI checks
 for required in [
-    "10 min", "15 min", "30 min", "kBudgetCombo",
+    "kBudgetCombo",
     "TREINAR", "SALVAR BIN", "ATIVAR (ou F1)", "AUTO (detectar jogo)",
     "kProgressClass", "progressWndProc",
     "GetAsyncKeyState(VK_F1)", "GetAsyncKeyState(VK_F2)",
     "RegisterHotKey", "isRunningAsAdmin()",
     "runDeepTrainingV7", "loadBinaryProfileV3", "saveBinaryProfileV3",
 ]:
-    assert required in gui, f"Missing in GUI: {required}"
+    assert required in ui, f"Missing in GUI/i18n: {required}"
+for required in ["10 min", "15 min", "30 min"]:
+    assert required in i18n, f"Missing in i18n: {required}"
 
 # A2.0 SHCP v3 checks
 for required in ["BinaryProfileV3", "loadBinaryProfileV3", "matchPerGameProfile", "computeF1RuntimeDecision", "WinRuntimeLease", "g_winLease.restore()", "g_winLease.apply(", "preferred_core_order", "cpuz_x64.exe", "timeBeginPeriod", "timeEndPeriod"]:

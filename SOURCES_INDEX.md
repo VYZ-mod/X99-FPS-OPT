@@ -1,22 +1,26 @@
-# X99 FPS OPT — Unified GUI source index
+# X99 FPS OPT — Source index
 
-## Main application
-- `next/tools/X99FPSOPT.cpp` — Win32 GUI, CPUID/SKU identification, Pairlat calibration button, global F1/F2, automatic restoration.
-- `next/project/X99FPSOPT.sln` — Visual Studio solution.
-- `next/project/X99FPSOPT_Combined.vcxproj` — single x64 Windows GUI executable target.
+The active source tree is organized under [`next/`](next/README.md). The repository root retains its standalone guides, build helper, and reports.
 
-## Integrated modules
-- `next/tools/pairlat.cpp` — variable-core Pairlat measurement, CSV v4 output, comparison and self-test.
-- `next/tools/A2_0_ForegroundAutoLease.cpp` — measured foreground thread-placement planner, conservative gate, one-shot GUI bridge and standalone lease entry.
-- `next/tools/A1_9_LargePagesCheck.cpp` — read-only large-page diagnostic.
-- `next/tools/A2_1_BackgroundMemoryLease.cpp` — explicit-allowlist background memory-priority lease.
+## Project folders
 
-## Shared core
-- `next/core/rb_x99_v4.hpp` — X99 2011-3 E5-26xx/E5-46xx v4 family identity filter (live core counts are read from Windows).
-- `next/core/rb_pairlat_validate.hpp` — Pairlat CSV v4 parser for variable physical-core and logical-thread counts.
-- `next/core/rb_cluster_plan.hpp` — variable-core placement planner (10–22 active cores; all supported active counts are read at runtime).
-- `next/core/rb_placement_gate.hpp` — variable-dimension conservative placement gate.
-- `next/core/rb_hot_thread_select.hpp` — workload-driven hot-thread selection.
+- [`next/core/`](next/core/) — shared C++ headers for hardware/topology detection, scheduling, training, profiles, runtime policy, and optimization modules.
+- [`next/tools/`](next/tools/) — Windows GUI (`X99FPSOPT.cpp`), CLI (`ShaderCPU.cpp`), hook DLL, and supporting utilities.
+- [`next/project/`](next/project/) — Visual Studio solution/project and cross-compile/PGO scripts.
+- [`next/tests/`](next/tests/) — C++ tests, Python contract tests, sample data, and validation logs.
+- [`next/docs/`](next/docs/) — engineering documentation scoped to the `next/` source tree.
+- `next/artifacts/` — generated build outputs; build scripts create this folder when needed.
 
-## Tests
-- `next/tests/` — portable C++ and Python contract tests, including 10–22-core matrix cases, SMT ON/OFF/mixed topology cases.
+## Key entry points
+
+- [`next/tools/X99FPSOPT.cpp`](next/tools/X99FPSOPT.cpp) — Win32 GUI and main application flow.
+- [`next/tools/ShaderCPU.cpp`](next/tools/ShaderCPU.cpp) — command-line training and diagnostics entry point.
+- [`next/tools/A2_0_ForegroundAutoLease.cpp`](next/tools/A2_0_ForegroundAutoLease.cpp) — foreground thread-placement planner and reversible lease.
+- [`next/tools/A2_1_BackgroundMemoryLease.cpp`](next/tools/A2_1_BackgroundMemoryLease.cpp) — opt-in background memory-priority lease.
+- [`next/project/X99FPSOPT.sln`](next/project/X99FPSOPT.sln) — Visual Studio solution.
+- [`next/project/X99FPSOPT_Combined.vcxproj`](next/project/X99FPSOPT_Combined.vcxproj) — x64 Windows application project.
+- [`next/docs/ENGINEERING_STAGE_A2_1_BACKGROUND_MEMORY_PRIORITY.md`](next/docs/ENGINEERING_STAGE_A2_1_BACKGROUND_MEMORY_PRIORITY.md) — background memory-priority design and safety notes.
+
+## Root documentation
+
+The root-level `docs/` directory, when present, is separate from `next/docs/`; their contents are not interchangeable.

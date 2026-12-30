@@ -1,7 +1,8 @@
 from pathlib import Path
 
-a20 = Path("../tools/A2_0_ForegroundAutoLease.cpp").read_text(encoding="utf-8")
-gui = Path("../tools/X99FPSOPT.cpp").read_text(encoding="utf-8")
+NEXT = Path(__file__).resolve().parent.parent
+a20 = (NEXT / "tools" / "A2_0_ForegroundAutoLease.cpp").read_text(encoding="utf-8")
+gui = (NEXT / "tools" / "X99FPSOPT.cpp").read_text(encoding="utf-8")
 
 # Fix 1: applyForPid must enforce BOTH f1Plan.apply_reversible_hints and f1Plan.hint_thread_budget
 assert "f1Plan.apply_reversible_hints" in a20, "Missing apply_reversible_hints enforcement!"

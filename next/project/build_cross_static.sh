@@ -23,7 +23,7 @@ else
 fi
 
 PGO_MODE="${PGO_MODE:-off}" # off | generate | use
-PORTABLE_SIMD="${PORTABLE_SIMD:-0}" # 1 = desativa intrínsecos AVX/SSE para toolchains cross com headers stub
+PORTABLE_SIMD="${PORTABLE_SIMD:-0}" # 1 = disables AVX/SSE intrinsics for cross toolchains with stub headers
 SIMD_FLAGS=()
 if [[ "$PORTABLE_SIMD" == "1" ]]; then
   SIMD_FLAGS+=(-DSHADERCPU_PORTABLE_SCALAR=1)

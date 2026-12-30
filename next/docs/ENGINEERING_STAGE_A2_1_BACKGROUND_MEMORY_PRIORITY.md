@@ -1,10 +1,10 @@
 # A2.1 — Background Memory Priority Lease (Unified)
 
 ## Purpose
-A reversible user-mode lease that can lower memory priority for explicitly allowlisted background processes. Não reserva RAM, não é um limpador de RAM, não altera afinidade de CPU e não promete mais FPS em jogos.
+A reversible user-mode lease that can lower memory priority for explicitly allowlisted background processes. It does not reserve RAM, act as a RAM cleaner, change CPU affinity, or promise higher FPS in games.
 
 ## Safety behavior
-- Dry-run (simulação) is the default; applying requires `--apply` and explicit `--allow` entries.
+- Dry-run (simulation) is the default; applying requires `--apply` and explicit `--allow` entries.
 - Only explicitly allowed process names or paths are considered.
 - Foreground processes are excluded.
 - Thread/process identity is rechecked before applying changes.

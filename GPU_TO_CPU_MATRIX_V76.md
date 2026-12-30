@@ -1,26 +1,26 @@
-# Matriz GPU → CPU e Arquitetura V7.6 REAL (`SHCP v4` + `SHCP v5`)
+# GPU → CPU Matrix and V7.6 REAL Architecture (`SHCP v4` + `SHCP v5`)
 
-## Limitação Honesta de Fontes
-- **`0dfsgpu.zip` (> 45 MiB)**: **não sincronizado na VM** pelo limite de tamanho do ambiente; **não foi aberto nem lido**. Nenhuma citação deste documento inventa conteúdo desse arquivo.
-- **Fontes efetivamente lidas e usadas**: `EG_04_ProgrammingLanguages.pdf` (43 pp., Randy Fernando, NVIDIA), `BROADWELLEP.zip` (`Best-Practice-Guide_Haswell.pdf`, `E5_2680V4.pdf.pdf`, `X99 2011-3 E5-2600 v4 SU 333811-008.pdf`, `e5-2016-brief.pdf`, `737973_best_practices_for_real-time_optimizations_rev1.1.pdf`), `nãosei.zip` (`356477-Software-Optimization-Manual_V2.pdf`, `SCP-KNL.pdf`, whitepaper Broadwell-EP), código completo da V7.5 REAL e capturas reais de CapFrameX/TLOU1 do usuário.
+## Honest Source Limitations
+- **`0dfsgpu.zip` (> 45 MiB)**: **not synced to the VM** because of the environment's size limit; it was **not opened or read**. This document does not invent any citations to that file.
+- **Sources actually read and used**: `EG_04_ProgrammingLanguages.pdf` (43 pp., Randy Fernando, NVIDIA), `BROADWELLEP.zip` (`Best-Practice-Guide_Haswell.pdf`, `E5_2680V4.pdf.pdf`, `X99 2011-3 E5-2600 v4 SU 333811-008.pdf`, `e5-2016-brief.pdf`, `737973_best_practices_for_real-time_optimizations_rev1.1.pdf`), `nãosei.zip` (`356477-Software-Optimization-Manual_V2.pdf`, `SCP-KNL.pdf`, Broadwell-EP white paper), the complete V7.5 REAL code, and the user's actual CapFrameX/TLOU1 captures.
 
-## Matriz Conceito GPU → Adaptação CPU (Broadwell-EP)
+## GPU Concept → CPU Adaptation Matrix (Broadwell-EP)
 
-| Conceito GPU | Adaptação válida para CPU x86_64 | Implementação V7.6 REAL | Validação |
+| GPU concept | Valid CPU x86_64 adaptation | V7.6 REAL implementation | Validation |
 |---|---|---|---|
-| SIMD/SIMT & Warps | Vetorização empacotada `SSE2` / `AVX2` / `FMA` com guard `CPUID + OSXSAVE/XGETBV` (sem AVX-512 em Broadwell-EP) | `shadercpu_v75_isa.hpp`, `simdKernelDispatch` | `testIsaDispatch` |
-| Compute Kernels | 11 classes modulares de workload CPU com fallback `SCALAR_REF` obrigatório | `shadercpu_v75_kernels.hpp` | `ShaderCPU --kernels` |
-| Workgroups / Grid | Workers no `PersistentWorkerPool` (sem criar/destruir `std::thread` por repetição) | `shadercpu_v75_pool.hpp` | `testPersistentPool` |
-| Tiling / Shared Memory | Cache blocking dimensionado para L1d (32 KB) / L2 (256 KB) | `cpuTiledTransform` (`shadercpu_v76_dispatch.hpp`) | `testGpuToCpuPrimitives` |
-| Reduction (warp/block) | Redução vetorial SIMD com acúmulo horizontal seguro + fallback escalar | `cpuReduceSum` (`shadercpu_v76_dispatch.hpp`) | `testGpuToCpuPrimitives` |
-| Prefix Sum / Scan | Scan inclusivo amigável a cache L1/L2 | `cpuPrefixSumInclusive` (`shadercpu_v76_dispatch.hpp`) | `testGpuToCpuPrimitives` |
-| Scheduling / Occupancy | Estratégias `SERIAL`, `STATIC`, `WORK_STEAL`, `CLUSTER_LOCAL` e cap de workers medido | `PersistentWorkerPool` + `buildCandidateConfigs` | `test_shadercpu_v75` |
-| Branch Divergence | Isolamento da classe `BranchHeavy` + heurística de thread serial quente | `KernelClass::BranchHeavy` + `int_dep_boost` | `ShaderCPU --train` |
-| Coalescing / Alignment | Estruturas alinhadas a 64 bytes (linha de cache Broadwell-EP) e teste de *false sharing* | `alignas(64)` no pool + `measureFalseSharing` | `ShaderCPU --lab` |
-| HLSL FX `technique` / `multipass` | Plano binário pré-compilado **O(1)** (`DispatchPlanV5`, **428 bytes**) + bytecode declarativo (somente dados, **zero** código executável arbitrário) | `shadercpu_v76_dispatch.hpp` | `testDispatchPlanV5AndBytecode` |
-| Game Behavior / Feedback | Classificação de threads reais (`IDLE` / `SINGLE_THREAD_BOUND` / `MIXED_BOUND` / `PARALLEL_BOUND`) + observador com histerese/cooldown/rollback | `classifyGameThreads` + `AdaptiveObserverLoop` | `testGameBehaviorClassifier`, `testObserverLoop` |
+| SIMD/SIMT & Warps | Packed `SSE2` / `AVX2` / `FMA` vectorization with `CPUID + OSXSAVE/XGETBV` guard (no AVX-512 on Broadwell-EP) | `shadercpu_v75_isa.hpp`, `simdKernelDispatch` | `testIsaDispatch` |
+| Compute Kernels | 11 modular CPU workload classes with required `SCALAR_REF` fallback | `shadercpu_v75_kernels.hpp` | `ShaderCPU --kernels` |
+| Workgroups / Grid | Workers in `PersistentWorkerPool` (no `std::thread` creation/destruction per repetition) | `shadercpu_v75_pool.hpp` | `testPersistentPool` |
+| Tiling / Shared Memory | Cache blocking sized for L1d (32 KB) / L2 (256 KB) | `cpuTiledTransform` (`shadercpu_v76_dispatch.hpp`) | `testGpuToCpuPrimitives` |
+| Reduction (warp/block) | SIMD vector reduction with safe horizontal accumulation + scalar fallback | `cpuReduceSum` (`shadercpu_v76_dispatch.hpp`) | `testGpuToCpuPrimitives` |
+| Prefix Sum / Scan | Inclusive scan optimized for L1/L2 cache | `cpuPrefixSumInclusive` (`shadercpu_v76_dispatch.hpp`) | `testGpuToCpuPrimitives` |
+| Scheduling / Occupancy | `SERIAL`, `STATIC`, `WORK_STEAL`, and `CLUSTER_LOCAL` strategies with a measured worker cap | `PersistentWorkerPool` + `buildCandidateConfigs` | `test_shadercpu_v75` |
+| Branch Divergence | `BranchHeavy` class isolation + hot serial-thread heuristic | `KernelClass::BranchHeavy` + `int_dep_boost` | `ShaderCPU --train` |
+| Coalescing / Alignment | 64-byte-aligned structures (Broadwell-EP cache line) and *false sharing* test | `alignas(64)` in pool + `measureFalseSharing` | `ShaderCPU --lab` |
+| HLSL FX `technique` / `multipass` | **O(1)** precompiled binary plan (`DispatchPlanV5`, **428 bytes**) + declarative bytecode (data only, **zero** arbitrary executable code) | `shadercpu_v76_dispatch.hpp` | `testDispatchPlanV5AndBytecode` |
+| Game Behavior / Feedback | Classification of actual threads (`IDLE` / `SINGLE_THREAD_BOUND` / `MIXED_BOUND` / `PARALLEL_BOUND`) + observer with hysteresis/cooldown/rollback | `classifyGameThreads` + `AdaptiveObserverLoop` | `testGameBehaviorClassifier`, `testObserverLoop` |
 
-## Integração Corrigida da V7.5 → V7.6 REAL
-1. `ShaderCPU.cpp` agora executa diretamente o motor V7.5/V7.6 (`SHCP v4` + plano `SHCP v5` `.plan`), com laboratório `LLC-aware` e 11 kernels no pool persistente.
-2. `X99FPSOPT.cpp` agora chama `runTrainingV75`, salva `SHCP v4` + `.plan` (`SHCP v5`), resolve caminhos via `GetModuleFileNameW` e exibe status real de migração `v3 -> v4`.
-3. `A2_0_ForegroundAutoLease.cpp` agora carrega `SHCP v4` (ou migra `SHCP v3` de forma segura, campo a campo) e alimenta a política F1 apenas com kernels promovidos independentemente (`validated_independent == 1 && verdict == Promote`).
+## Corrected V7.5 → V7.6 REAL Integration
+1. `ShaderCPU.cpp` now directly runs the V7.5/V7.6 engine (`SHCP v4` + `SHCP v5` `.plan` plan), with an `LLC-aware` lab and 11 kernels in the persistent pool.
+2. `X99FPSOPT.cpp` now calls `runTrainingV75`, saves `SHCP v4` + `.plan` (`SHCP v5`), resolves paths through `GetModuleFileNameW`, and displays the actual `v3 -> v4` migration status.
+3. `A2_0_ForegroundAutoLease.cpp` now loads `SHCP v4` (or safely migrates `SHCP v3`, field by field) and feeds the F1 policy only independently promoted kernels (`validated_independent == 1 && verdict == Promote`).
