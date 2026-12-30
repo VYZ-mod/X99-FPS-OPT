@@ -1,0 +1,20 @@
+X99 FPS OPT — validação portátil da cópia limpa — 2026-12-16
+
+PASS
+- C++17 -O2 -Wall -Wextra -Werror: test_hot_thread_select.cpp
+- C++17 -O2 -Wall -Wextra -Werror: test_cluster_plan.cpp
+- C++17 -O2 -Wall -Wextra -Werror: test_pairlat_validate.cpp
+- C++17 -O2 -Wall -Wextra -Werror: test_placement_gate.cpp
+- Python: test_a20_contract.py
+- Python: test_a21_contract.py
+- Python: test_a22_identity_contract.py
+- Python: test_a23_hot_thread_overflow_contract.py
+- XML parse: all four .vcxproj files
+- ZIP integrity: CRC PASS
+
+NOT RUN
+- Visual Studio/MSVC x64 build and Windows SDK runtime.
+- Hardware validation, Windows thread/foreground runtime behavior, rollback under forced termination, game A/B or FPS/frametime measurements.
+- VirusTotal: no final executable was included in the source ZIP.
+
+The previous KMDF driver, driver client, old V2 driver, MSR/prefetch prototypes and legacy labs were removed from this distribution.
