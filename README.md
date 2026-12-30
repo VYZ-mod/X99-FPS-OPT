@@ -23,44 +23,26 @@ Important Cautions and Limitations
    This project is experimental, was created with artificial intelligence, has not been tested on physical hardware, and is distributed without warranties of any kind. The author is not responsible for any failures, damages, or issues caused by its use. Use entirely at your own risk. # ShaderCPU — X99 FPS OPT (Official R3)
 > Complete guide for newcomers: written in plain English for anyone who just wants better smoothness and FPS in games, while explaining 100% of what happens under the hood, from the source code to the moment you press F1 in a match.
 > 
-1. What this program is (in plain words)
-Think of your 10- to 22-core processor as a large kitchen full of cooks. When a game opens, Windows decides on its own where to place each game task. Sometimes it puts two heavy tasks sharing the same stove (two threads on the same physical core with SMT) or keeps moving an important task around — that causes micro-stuttering, worsens 1% lows, and can hold back FPS.
-ShaderCPU — X99 FPS OPT is a standalone 64-bit Windows application (X99FPSOPT.exe) that:
- * Knows your processor inside out (reads how many cores, threads, SMT, and L3 cache are currently active).
- * Benchmarks your machine for real for 10, 15, or 30 minutes and saves a map tailored to your PC.
- * Suggests to Windows where to place the game's heaviest tasks when you press F1, without locking any core and without modifying game files.
- * Undoes everything automatically the instant you press F2, Alt+Tab (leave the game screen), or close the program.
-What it DOES NOT do (safety first)
- * Does not promise "gaining +50 FPS" — real results depend on the game, GPU, and your PC's memory.
- * Does not overclock, change voltages, touch the BIOS, or write to internal processor registers (MSR).
- * Does not disable physical cores or turn off SMT (Hyper-Threading).
- * Does not lock the game's global affinity (all cores and threads remain free).
- * Does not modify .exe game files, inject DLLs, or install any hidden driver in Windows.
- * Does not use the dangerous REALTIME_PRIORITY_CLASS priority (which can freeze mouse/keyboard input).
- * Does not use the internet and does not send any data (100% offline, zero telemetry).
- * No Pairlat: this official release does not depend on legacy Pairlat calibration; it uses the new unified binary profile system (SHCP v4 + SHCP v5).
-2. Requirements and compatibility
- * Operating system: Windows 10 or Windows 11 (64-bit).
- * Processor: E5-26xx v4 / E5-46xx v4 family (Broadwell-EP class) with 10 to 22 active physical cores.
-   * The program rejects processors outside that range so it does not apply anything inappropriate.
-   * It reads the actual active configuration in Windows (it does not assume thread count is always 2 × cores).
- * Automatic languages: as soon as it opens, the program asks Windows for your display language and translates everything automatically to:
-   * Brazilian Portuguese (PT-BR)
-   * English (EN-US) — used automatically if Windows is set to another unlisted language
-   * Spanish (ES-ES)
-   * Simplified Chinese (ZH-CN)
-3. How to build the code into X99FPSOPT.exe (Step-by-step compilation)
-Since you downloaded the source code as a .zip, you need to compile the program only once on your computer. It is free and takes a few minutes.
-Part A — Install Visual Studio 2022 Community (first time only)
- * Go to Microsoft's official website and download Visual Studio 2022 Community (free).
- * Open the installer. When the workloads screen appears, check:
-   * Desktop development with C++.
- * In the right panel, confirm that these are checked:
-   * MSVC v143 - VS 2022 C++ x64/x86 build tools
-   * Windows 10 SDK or Windows 11 SDK
- * Click Install and wait for it to finish.
-Part B — Open and compile the project
- * Right-click the project .zip and select Extract All... to a short path without accents, for example:
-   C:\ShaderCPU\
-
-
+1. When you open the program
+ * Identifies your actual processor: reads how many physical cores and logical threads are active in Windows (even if you disabled cores in BIOS or turned off SMT/Hyper-Threading), the real L3 cache size, and which instructions both the CPU and Windows support (AVX, AVX2, FMA3).
+ * Sets the language automatically: opens in Portuguese, English, or Spanish based on your Windows display language.
+ * Checks what your PC supports: verifies whether Windows supports Large Pages (2 MB) and inspects the real topology of both sides of the Ring Bus.
+2. During the 10, 15, or 30-minute training
+ * Benchmarks your actual hardware: measures memory speed and stability, L1/L2/L3 cache, RAM bandwidth, spin-wait behavior (_mm_pause()), and frequency drop under AVX2 load.
+ * Finds the closest side to the graphics card (R2PCIe): runs a quick DirectX 12 probe to detect which side of the processor (Left or Right Ring) has lower GPU response latency.
+ * Records patterns and prepares ready-to-use routines: tests 11 workload classes using a fixed thread pool, discards unstable results, and saves your PC's profile, a cache of pre-compiled routines for your CPU, and the config files the DLL will use later inside the app's own folder.
+ * Generates optional GPU affinity (MSI): creates a .reg file to bring graphics card interrupts closer to the right cores — along with a rollback .reg file to undo it whenever you want.
+3. When you launch a game and press F1
+ * Anti-cheat safety check: if the game uses strict anti-cheat (EAC, BattlEye, Vanguard, Ricochet, FACEIT, or EAAC), it does not inject the DLL to avoid issues or bans.
+ * Organizes the game's heaviest threads: identifies which threads are doing the heavy lifting and tells Windows (SetThreadIdealProcessor and SetThreadPriority) to keep them on separate physical cores, avoiding two heavy tasks sharing the same SMT core and preventing constant jumping between cores.
+ * Applies memory settings and loads trained data: warms up pre-compiled data in the Left Ring L3 cache and reads your PC's calibrated thresholds.
+ * Injects X99FPSOPT_Hook.dll into the game (without copying anything into the game folder).
+4. While you are playing (with the DLL active)
+ * Speeds up large memory copies without polluting L3 cache: intercepts copy calls (memcpy, memmove, RtlCopyMemory) from both the game and engine/driver DLLs. Small copies pass straight through with no delay; large copies are learned on the fly and performed with non-temporal writes (VMOVNTDQ) to avoid evicting important data from the L3 cache.
+ * Cuts down unnecessary waits: intercepts NtWaitForSingleObject and Sleep. On very short waits, instead of yielding the core back to Windows and waiting to resume, it runs a calibrated pause (_mm_pause()).
+ * Automatically detects frames and loading screens: hooks into DirectX (IDXGISwapChain::Present) or Vulkan (vkQueuePresentKHR) frame presentation to know exactly which thread is the main render thread and when the game is loading.
+ * Separates critical work from background loading: protects the game's hot threads and keeps background threads (BackgroundLoader) on the opposite Ring while the system has headroom (< 92% load). If it saturates (≥ 92%), it automatically frees up to 2 cores from the other side to prevent stuttering.
+ * Lowers memory priority for background apps (optional): with the helper tool A2_1_BackgroundMemoryLease, you can tell secondary programs that you explicitly list to use lower memory priority — never the game itself or any visible window.
+5. When you press F2, Alt+Tab, or close the program
+ * Undoes everything in real time: removes the DLL hooks, restores the original thread hints and priorities, and hands normal control back to Windows.
+ * What it never does to your PC: does not touch the BIOS, does not change clocks or voltages, does not write to internal registers (MSR), does not disable cores or SMT, does not lock all game cores to a rigid affinity mask, does not use REALTIME priority (which can freeze mouse and keyboard input), does not install a kernel driver, and does not send any data over the internet.
