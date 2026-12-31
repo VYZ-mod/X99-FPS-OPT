@@ -1,0 +1,19 @@
+
+30-12-2026, 22:42:33 spartanport-probe.exe benchmark completed, 9899 frames rendered in 89.531 s
+                     Average framerate  :  110.5 FPS
+                     Minimum framerate  :   68.9 FPS
+                     Maximum framerate  :  240.2 FPS
+                     1% low framerate   :   58.4 FPS
+                     0.1% low framerate :    4.2 FPS
+30-12-2026, 22:48:30 spartanport-probe.exe mod benchmark completed, 9348 frames rendered in 83.344 s
+                     Average framerate  :  112.1 FPS
+                     Minimum framerate  :   70.9 FPS
+                     Maximum framerate  :  240.2 FPS
+                     1% low framerate   :   58.7 FPS
+                     0.1% low framerate :    5.7 FPS
+30-12-2026, 23:03:42 spartanport-probe.exe mod +gpu .reg benchmark completed, 9973 frames rendered in 94.031 s
+                     Average framerate  :  106.0 FPS
+                     Minimum framerate  :   68.3 FPS
+                     Maximum framerate  :  240.1 FPS
+                     1% low framerate   :   58.2 FPS
+                     0.1% low framerate :    4.3 FPS
